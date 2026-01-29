@@ -1,7 +1,9 @@
 # mac
 
 install_macos() {
-  brew bundle --file=$XDG_CONFIG_HOME/host/Brewfile.me
+  if [[ -f $XDG_CONFIG_HOME/host/Brewfile ]]; then
+    brew bundle --file=$XDG_CONFIG_HOME/host/Brewfile
+  fi
 
   # TODO: When NAS is in place then test this
   # maybe make this permanent with an add to /etc/fstab

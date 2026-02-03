@@ -1,0 +1,8 @@
+# Non essential tools
+
+cask "raycast"
+cask "spotify"
+cask "todoist-app"
+cask "whatsapp"
+cask "wifiman"
+cask "zoom"

@@ -1,0 +1,8 @@
+version: 0.1.0
+author: rjayroach
+# pvm is the one source of items so far. fnox is where the model's key comes from; firstmate is
+# what `pjm dispatch` hands notes to, and is only needed for that.
+depends:
+  - pvm
+  - fnox
+brew: [jq]

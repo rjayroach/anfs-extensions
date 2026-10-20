@@ -1,0 +1,595 @@
+#!/usr/bin/env bash
+# pjm — Personal Judge Manager
+#
+# pjm sits between sources of work items and the agents that do the work. A source is any command
+# that prints items as JSON (`pvm items --json`); pjm asks TypeSafe's System One model (Jev) typed
+# questions about each item, sorts the answers into lanes with plain jq, and hands the items you
+# and the judge agree on to Firstmate.
+#
+#   pull       run the sources and keep a snapshot of their items
+#   judge      ask Jev about the items not judged yet; the answers are appended, never rewritten
+#   list       the items with their lane
+#   report     the same as markdown, for reading where the items live
+#   dispatch   write a note for each agreed item and give it to Firstmate
+#
+# Agreed means two things: the judge puts the item in the `ready` lane, and you tagged its line
+# (#go). Neither alone sends anything, and nothing is sent without `pjm dispatch`. The loop is:
+# edit the item where it lives, then pull, judge and report again. A changed text is a new item
+# to the judge; adding or removing the tag is not.
+#
+# The model only answers the questions; the lanes are the thresholds below. Jev picks, jq decides.
+#
+# Files in $PJM_CONFIG_HOME (~/.config/pjm):
+#   config.yml      sources, report, endpoint, model, key_env, thresholds, go_tag, projects, delivery
+#   questions.json  the questions; a change re-judges everything
+#   never-send      words or phrases, one per line, matched whole and case-insensitively; an item
+#                   whose text, file, section or parent has one is never sent, and if only a
+#                   neighbour matches the item goes without its neighbours
+#   fnox.toml       optional: where the key comes from (fnox exec), when it is not in the environment
+#
+# State in $PJM_STATE_HOME (~/.local/state/pjm): items.jsonl (the last pull), decisions.jsonl and
+# dispatched.jsonl (append-only), requests.jsonl (the last judge --dry-run), outbox/ (the notes).
+#
+# pjm never writes to an item's source. Every command takes --json.
+set -euo pipefail
+
+# Paths, messages, the log and the command line come from anfs
+ANFS_LIB="$HOME/.local/lib/anfs"
+if [[ ! -f "$ANFS_LIB/bash.sh" || ! -f "$ANFS_LIB/table.sh" ]]; then
+  echo "pjm: $ANFS_LIB is missing or out of date; install core/anfs again" >&2
+  exit 69
+fi
+# The bash floor, first: re-execs under bash 5 when this is macOS's 3.2
+# shellcheck source=/dev/null
+source "$ANFS_LIB/bash.sh"
+# shellcheck source=/dev/null
+source "$ANFS_LIB/paths.sh"
+# shellcheck source=/dev/null
+source "$ANFS_LIB/log.sh"
+# shellcheck source=/dev/null
+source "$ANFS_LIB/cli.sh"
+# shellcheck source=/dev/null
+source "$ANFS_LIB/table.sh"
+
+# Captured before anything reads the line, so the re-exec under fnox is the same line
+ARGV=("$@")
+SELF="$(cd "$(dirname "$0")" && pwd -P)/$(basename "$0")"
+
+anfs_tool_paths pjm
+PJM_CONFIG="$PJM_CONFIG_HOME/config.yml"
+PJM_QUESTIONS="$PJM_CONFIG_HOME/questions.json"
+PJM_NEVER_SEND="$PJM_CONFIG_HOME/never-send"
+PJM_ITEMS="$PJM_STATE_HOME/items.jsonl"
+PJM_REQUESTS="$PJM_STATE_HOME/requests.jsonl"
+PJM_DECISIONS="$PJM_STATE_HOME/decisions.jsonl"
+PJM_DISPATCHED="$PJM_STATE_HOME/dispatched.jsonl"
+PJM_OUTBOX="$PJM_STATE_HOME/outbox"
+
+PJM_TIMEOUT=20
+# The questions the lanes are built from; questions.json must have them
+PJM_QUESTION_NAMES='["kind", "names_target", "needs_owner", "ready"]'
+US="$ANFS_US"
+
+CLI_TOOL=pjm
+
+cli_cmd pull "Run the sources and keep their items: the snapshot judge, list and report work from" \
+  --opt "--stdin: Read items as JSON from stdin instead of running the sources"
+cli_cmd judge "Ask Jev about the items not judged yet under the current questions" \
+  --opt "-n --dry-run: Write the requests to requests.jsonl and send nothing; needs no key" \
+  --opt "--limit N: At most N items, spread evenly over the snapshot (default 25; 0 is all)"
+cli_cmd list "The items with their lane: LANE TAGGED SENT SPACE FILE LINE TEXT" --alias ls \
+  --opt "--lane LANE: Only that lane"
+cli_cmd report "The lanes as markdown, to the report path in config.yml, else to stdout" \
+  --opt "--out FILE: Write it there instead"
+cli_cmd dispatch "Write a note for each agreed item (ready, and tagged by you) and give it to Firstmate" \
+  --opt "-n --dry-run: Write the notes to the outbox and send nothing" \
+  --opt "-y --yes: Do not ask"
+cli_standard
+
+cli_help_epilogue() {
+  cat <<EOF
+The loop: pjm pull && pjm judge && pjm report, edit the items where they live, and again.
+
+Config: $(anfs_display "$PJM_CONFIG_HOME")
+State:  $(anfs_display "$PJM_STATE_HOME")
+EOF
+}
+
+# The key is needed by a live judge only, so only that runs under fnox
+cli_before_command() {
+  [[ "$CLI_COMMAND" == judge ]] || return 0
+  ! ${CLI_OPT[dry-run]:-false} || return 0
+  [[ -z "${PJM_IN_FNOX:-}" && -f "$PJM_CONFIG_HOME/fnox.toml" ]] || return 0
+  command -v fnox >/dev/null 2>&1 || return 0
+  export PJM_IN_FNOX=1
+  cd "$PJM_CONFIG_HOME"
+  exec fnox exec -- "$SELF" "${ARGV[@]}"
+}
+
+# --- Helpers ------------------------------------------------------------------------------
+
+warn() { anfs_warn "$@"; }
+die()  { anfs_die "$@"; }
+fail() { anfs_fail "$@"; }
+# What a command did, for a person; --json gets anfs_result instead
+say()  { anfs_json_on || anfs_info "$@"; }
+
+_require_jq() { anfs_require jq "brew install jq"; }
+_require_yq() { anfs_require yq "it is anfs's base software: brew install yq"; }
+
+# A scalar from config.yml, or <default>. Usage: _cfg <yq path> [default]
+_cfg() {
+  local v=""
+  if [[ -f "$PJM_CONFIG" ]]; then v=$(yq -r "$1 // \"\"" "$PJM_CONFIG" 2>/dev/null) || v=""; fi
+  printf '%s\n' "${v:-${2:-}}"
+}
+
+# A map from config.yml as one line of JSON, {} when it is not there
+_cfg_json() {
+  local v=""
+  if [[ -f "$PJM_CONFIG" ]]; then v=$(yq -o=json -I0 "$1 // {}" "$PJM_CONFIG" 2>/dev/null) || v=""; fi
+  [[ -n "$v" ]] || v='{}'
+  printf '%s\n' "$v"
+}
+
+_go_tag() {
+  local tag
+  tag=$(_cfg .go_tag go)
+  [[ "$tag" =~ ^[A-Za-z][A-Za-z0-9_/-]*$ ]] || die "go_tag in $(anfs_display "$PJM_CONFIG") is not a tag: $tag"
+  printf '%s\n' "$tag"
+}
+
+# The questions' version: any change to the file is a new one
+_qv() {
+  [[ -r "$PJM_QUESTIONS" ]] || fail 69 "no questions at $(anfs_display "$PJM_QUESTIONS")"
+  cksum < "$PJM_QUESTIONS" | awk '{ print $1 }'
+}
+
+_state_files() {
+  mkdir -p "$PJM_STATE_HOME"
+  touch "$PJM_DECISIONS" "$PJM_DISPATCHED"
+}
+
+_require_items() {
+  [[ -s "$PJM_ITEMS" ]] || fail 1 "no items yet (pjm pull)"
+}
+
+_sha() {
+  if command -v shasum >/dev/null 2>&1; then shasum -a 256 | cut -c1-16; else sha256sum | cut -c1-16; fi
+}
+
+# Two items are the same piece of work when they match after dropping tags, case and punctuation.
+# Text with no ASCII letters or digits is compared as is.
+# shellcheck disable=SC2016
+NORM_JQ='
+def norm:
+  (gsub("#[A-Za-z][A-Za-z0-9_/-]*"; "") | ascii_downcase | gsub("[^a-z0-9]+"; " ") | sub("^ "; "") | sub(" $"; "")) as $n
+  | if $n == "" then . else $n end;
+'
+
+# An item's lane, from its answers and the thresholds in $t. Jev answers; this decides.
+# shellcheck disable=SC2016
+LANE_JQ='
+def lane($t):
+  .answers as $a
+  | if $a == null then "unjudged"
+    elif $a.kind.confidence < $t.kind then "unsure"
+    elif $a.kind.choice == "admin" then "private"
+    elif $a.kind.choice == "note" then "note"
+    elif $a.kind.choice == "hands_on" or $a.needs_owner.noul >= $t.owner then "yours"
+    elif $a.kind.choice == "research" then "research"
+    elif $a.ready.score >= $t.ready and $a.names_target.noul >= $t.target then "ready"
+    else "shape" end;
+def gap($t):
+  .answers as $a
+  | if $a.names_target.noul < $t.target and $a.ready.score < $t.ready then "no target named, and the change is unclear"
+    elif $a.names_target.noul < $t.target then "no target named"
+    else "the change or the finished state is unclear" end;
+'
+
+# The snapshot joined with what is known about each item, as one JSON array on stdout: every
+# item plus answers, model, usage (the last decision under the current questions), lane and sent
+_view() {
+  local qv thresholds
+  qv=$(_qv)
+  thresholds=$(_cfg_json .thresholds)
+  jq -c -s --arg qv "$qv" --argjson tc "$thresholds" \
+    --slurpfile dec "$PJM_DECISIONS" --slurpfile sent "$PJM_DISPATCHED" "$LANE_JQ"'
+    ({kind: 0.6, ready: 2.0, target: 0.6, owner: 0.6} + $tc) as $t
+    | ($dec | map(select(.qv == $qv)) | group_by(.key) | map({key: .[0].key, value: last}) | from_entries) as $d
+    | ($sent | map({key: .key, value: true}) | from_entries) as $s
+    | unique_by(.key) | sort_by(.vault_id, .file, .line)
+    | map($d[.key] as $dec
+          | . + {answers: ($dec.answers // null), model: ($dec.model // null), usage: ($dec.usage // null),
+                 sent: ($s[.key] // false)}
+          | . + {lane: lane($t), gap: (if .answers == null then null else gap($t) end)})' "$PJM_ITEMS"
+}
+
+# --- pull ---------------------------------------------------------------------------------
+#
+# A source prints a JSON array of items. What pjm reads of one: vault_id, vault, file, line, doc,
+# space, section, parent, tags, text (`pvm items --json`). It adds: go (the tag is on it), the
+# text and parent without that tag, nearby (the items around it in the same section), dup (how
+# many items say the same) and key, the item's identity: where it is and what it says.
+
+cmd_pull() {
+  _require_jq
+  local tmp tag n i
+  local -a argv
+  tag=$(_go_tag)
+  mkdir -p "$PJM_STATE_HOME"
+  tmp=$(mktemp -d "${TMPDIR:-/tmp}/pjm-pull.XXXXXX")
+  # shellcheck disable=SC2064
+  trap "rm -rf '$tmp'" EXIT
+  if ${CLI_OPT[stdin]:-false}; then
+    cat > "$tmp/0.json"
+  else
+    _require_yq
+    [[ -f "$PJM_CONFIG" ]] || fail 69 "no $(anfs_display "$PJM_CONFIG")"
+    n=$(yq -r '.sources // [] | length' "$PJM_CONFIG")
+    (( n > 0 )) || fail 1 "no sources in $(anfs_display "$PJM_CONFIG") (each a command that prints items as JSON)"
+    for (( i = 0; i < n; i++ )); do
+      mapfile -t argv < <(yq -r ".sources[$i][]" "$PJM_CONFIG")
+      [[ ${#argv[@]} -gt 0 ]] || die "source $((i + 1)) in $(anfs_display "$PJM_CONFIG") is not a list of words"
+      anfs_require "${argv[0]}"
+      "${argv[@]}" > "$tmp/$i.json" || die "a source failed: ${argv[*]}"
+    done
+  fi
+
+  jq -c -s --arg tag "$tag" "$NORM_JQ"'
+    def strip: gsub("(?<![^\\s])#" + $tag + "(?![A-Za-z0-9_/-])"; "") | gsub("\\s+"; " ") | sub("^ "; "") | sub(" $"; "");
+    [.[] | if type == "array" then .[] else . end]
+    | map({vault_id: (.vault_id // ""), vault: (.vault // ""), file: (.file // ""),
+           line: ((.line // 0) | tonumber), doc: (.doc // ""), space: (.space // ""),
+           section: (.section // ""), parent: ((.parent // "") | strip), tags: (.tags // []),
+           go: ((.tags // []) | any(. == $tag)), text: ((.text // "") | strip)})
+    | map(select(.text != "")) | sort_by(.vault_id, .file, .line) as $open
+    | ($open | map(.text | norm) | group_by(.) | map({key: .[0], value: length}) | from_entries) as $count
+    | range(0; $open | length) as $i
+    | $open[$i] as $it
+    | $it + {
+        nearby: [range([$i - 2, 0] | max; [$i + 3, ($open | length)] | min)
+                 | select(. != $i) | $open[.]
+                 | select(.vault_id == $it.vault_id and .file == $it.file and .section == $it.section) | .text[0:160]],
+        dup: ($count[$it.text | norm] // 1),
+        key: ([$it.vault_id, $it.file, $it.section, $it.parent, $it.text] | tojson)
+      }' "$tmp"/*.json > "$tmp/items" || die "a source did not print items as JSON"
+  mv "$tmp/items" "$PJM_ITEMS"
+
+  if anfs_json_on; then
+    anfs_result items "$(wc -l < "$PJM_ITEMS" | tr -d ' ')" path "$PJM_ITEMS"
+    return 0
+  fi
+  jq -r -s --arg tag "$tag" "$NORM_JQ"'
+    (group_by(.text | norm) | map(select(length > 1)) | sort_by(-length)) as $dups
+    | "open items        \(length)",
+      "tagged            \([.[] | select(.go)] | length) (#\($tag))",
+      "no heading        \([.[] | select(.section == "")] | length)",
+      "nested            \([.[] | select(.parent != "")] | length)",
+      "exact duplicates  \($dups | length) groups covering \([$dups[] | length] | add // 0) items",
+      (if length > 0 then "", "most open items:" else empty end),
+      (group_by(.file) | sort_by(-length) | .[0:10][] | "  \(length)\t\(.[0].file)"),
+      (if ($dups | length) > 0 then "", "most repeated:" else empty end),
+      ($dups[0:5][] | "  \(length)x\t\(.[0].text[0:90])")' "$PJM_ITEMS"
+}
+
+# --- judge --------------------------------------------------------------------------------
+
+NEVER_PATTERNS=""
+_never_send_prepare() {
+  NEVER_PATTERNS=""
+  [[ -e "$PJM_NEVER_SEND" ]] || return 0
+  [[ -f "$PJM_NEVER_SEND" && -r "$PJM_NEVER_SEND" ]] ||
+    die "$(anfs_display "$PJM_NEVER_SEND") is not a readable file; nothing sent"
+  NEVER_PATTERNS="$1"
+  awk '{ gsub(/[ \t\r]+/, " "); sub(/^ /, ""); sub(/ $/, "") }
+       $0 == "" || /^#/ { next } { print }' "$PJM_NEVER_SEND" > "$NEVER_PATTERNS"
+  [[ -s "$NEVER_PATTERNS" ]] || NEVER_PATTERNS=""
+}
+
+# True when any string the request would carry from the source matches the list. The strings go
+# through a variable: grep -q leaves at its first match, and under pipefail a writer cut short
+# would turn a match into "no match".
+_never_send_hit() {
+  [[ -n "$NEVER_PATTERNS" ]] || return 1
+  local strings
+  strings=$(jq -r '.state | .. | strings | gsub("\\s+"; " ")' <<< "$1") || return 0
+  grep -qiwF -f "$NEVER_PATTERNS" <<< "$strings"
+}
+
+cmd_judge() {
+  local dry=${CLI_OPT[dry-run]:-false} limit="${CLI_OPT[limit]:-25}"
+  [[ "$limit" =~ ^[0-9]+$ ]] || cli_usage_err "--limit takes a whole number"
+  _require_jq
+  anfs_require curl
+  _require_items
+  jq -e --argjson names "$PJM_QUESTION_NAMES" 'type == "object" and (($names - keys) | length) == 0
+         and all(.[]; (.type | IN("choice", "score", "noul")) and (.instructions | type) == "string")' \
+    "$PJM_QUESTIONS" >/dev/null 2>&1 ||
+    die "$(anfs_display "$PJM_QUESTIONS") must map kind, ready, names_target and needs_owner to {type, instructions, criteria}"
+
+  local endpoint model key_env key=""
+  endpoint=$(_cfg .endpoint https://api.typesafe.ai/v1/systemone)
+  model=$(_cfg .model jev-latest)
+  key_env=$(_cfg .key_env TYPESAFE_API_KEY)
+  [[ "$key_env" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || die "key_env in $(anfs_display "$PJM_CONFIG") is not a variable name"
+  # The key is read once and taken out of the environment, so nothing this starts inherits it
+  key="${!key_env:-}"
+  unset "$key_env"
+  if ! $dry && [[ -z "$key" ]]; then
+    fail 69 "\$$key_env is not set, and there is no $(anfs_display "$PJM_CONFIG_HOME/fnox.toml") to get it from (-n shows what would be sent, without a key)"
+  fi
+
+  local qv tmp total picked
+  qv=$(_qv)
+  _state_files
+  tmp=$(mktemp -d "${TMPDIR:-/tmp}/pjm-judge.XXXXXX")
+  # shellcheck disable=SC2064
+  trap "rm -rf '$tmp'" EXIT
+  _never_send_prepare "$tmp/never"
+
+  jq -c -s --arg qv "$qv" --argjson limit "$limit" --slurpfile done "$PJM_DECISIONS" '
+    ($done | map(select(.qv == $qv) | {key: .key, value: true}) | from_entries) as $seen
+    | map(select($seen[.key] | not)) | unique_by(.key) | sort_by(.vault_id, .file, .line) as $left
+    | ($left | length) as $n
+    | {total: $n},
+      (if $limit == 0 or $limit >= $n then $left[]
+       else range(0; $limit) as $i | $left[($i * $n / $limit) | floor] end)' \
+    "$PJM_ITEMS" > "$tmp/todo"
+  total=$(head -n 1 "$tmp/todo" | jq -r .total)
+  picked=$(( $(wc -l < "$tmp/todo") - 1 ))
+  if (( picked == 0 )); then
+    say "nothing left to judge under questions version $qv"
+    anfs_result judged 0 failed 0 held 0 left 0
+    return 0
+  fi
+  ! $dry || : > "$PJM_REQUESTS"
+
+  local item req out code secs line sent=0 held=0 failed=0 streak=0 chars=0
+  while IFS= read -r item <&4; do
+    req=$(jq -c --arg model "$model" --slurpfile q "$PJM_QUESTIONS" '
+      {model: $model,
+       state: {todo: ({text, file, section, parent, nearby}
+                      | with_entries(select(.value != "" and .value != [])))},
+       questions: $q[0]}' <<< "$item")
+    if _never_send_hit "$req"; then
+      # A neighbour may be the only match; the item can still go without them
+      req=$(jq -c 'del(.state.todo.nearby)' <<< "$req")
+      if _never_send_hit "$req"; then
+        held=$((held + 1))
+        continue
+      fi
+    fi
+    chars=$((chars + ${#req}))
+    if $dry; then
+      printf '%s\n' "$req" >> "$PJM_REQUESTS"
+      sent=$((sent + 1))
+      continue
+    fi
+    # The key reaches curl as a header read from a file descriptor, never on its command line
+    out=$(printf '%s' "$req" | curl -sS --max-time "$PJM_TIMEOUT" -o "$tmp/resp" -w '%{http_code} %{time_total}' \
+      -X POST "$endpoint" -H 'Content-Type: application/json' \
+      -H @/dev/fd/3 3< <(printf 'Authorization: Bearer %s\n' "$key") \
+      --data-binary @- 2>/dev/null) || out='000 0'
+    code=${out%% *}
+    secs=${out#* }
+    line=""
+    if [[ "$code" == 200 ]]; then
+      line=$(jq -c --argjson item "$item" --arg qv "$qv" --arg secs "$secs" --slurpfile q "$PJM_QUESTIONS" '
+        select((.answers | type) == "object" and ((($q[0] | keys) - (.answers | keys)) | length) == 0)
+        | {key: $item.key, qv: $qv, at: (now | todate), secs: ($secs | tonumber? // null),
+           model: (.model // null), usage: (.usage // null), answers: .answers}' "$tmp/resp" 2>/dev/null) || line=""
+    fi
+    if [[ -n "$line" ]]; then
+      printf '%s\n' "$line" >> "$PJM_DECISIONS"
+      sent=$((sent + 1))
+      streak=0
+      continue
+    fi
+    failed=$((failed + 1))
+    streak=$((streak + 1))
+    warn "http $code: $(head -c 200 "$tmp/resp" 2>/dev/null | tr '\n' ' ')"
+    case "$code" in
+      401|403) warn "the key was refused; stopping"; break ;;
+      429) sleep 2 ;;
+    esac
+    if (( streak >= 3 )); then
+      warn "three failures in a row; stopping"
+      break
+    fi
+  done 4< <(tail -n +2 "$tmp/todo")
+
+  if $dry; then
+    say "dry run: $sent requests written to $(anfs_display "$PJM_REQUESTS"), nothing sent"
+    say "about $((chars / 4)) input tokens for these $sent (rough: characters / 4)"
+    say "unjudged items: $total (this run selected $picked)"
+  else
+    say "judged $sent, failed $failed; left to judge: $((total - sent)) of $total"
+  fi
+  (( held == 0 )) || say "held back by never-send: $held"
+  if $dry; then
+    anfs_result requests "$sent" held "$held" unjudged "$total" path "$PJM_REQUESTS"
+  else
+    anfs_result judged "$sent" failed "$failed" held "$held" left "$((total - sent))"
+  fi
+  (( failed == 0 ))
+}
+
+# --- list ---------------------------------------------------------------------------------
+
+cmd_list() {
+  local want="${CLI_OPT[lane]:-}"
+  _require_jq
+  _require_items
+  _state_files
+  _view | jq -r --arg want "$want" '
+    .[] | select($want == "" or .lane == $want)
+    | [.lane, (if .go then "yes" else "" end), (if .sent then "yes" else "" end),
+       .space, .file, (.line | tostring), .text] | join("\u001f")' |
+    anfs_table "LANE TAGGED SENT SPACE FILE LINE TEXT" "lane tagged sent space file line text"
+}
+
+# --- report -------------------------------------------------------------------------------
+
+cmd_report() {
+  local out="${CLI_OPT[out]:-}" qv tag thresholds text
+  _require_jq
+  _require_items
+  _state_files
+  [[ -n "$out" ]] || out=$(_cfg .report)
+  [[ "$out" != "~/"* ]] || out="$HOME/${out#\~/}"
+  qv=$(_qv)
+  tag=$(_go_tag)
+  thresholds=$(_cfg_json .thresholds)
+  text=$(_view | jq -r --arg qv "$qv" --arg tag "$tag" --argjson tc "$thresholds" '
+    ({kind: 0.6, ready: 2.0, target: 0.6, owner: 0.6} + $tc) as $t
+    | def r2: (. * 100 | round) / 100;
+    def link:
+      (.file | sub("\\.md$"; "")) as $path
+      | ($path | split("/") | last) as $base
+      | (.section | split(" > ") | last // "") as $head
+      | if $head == "" or ($head | test("[|#^\\[\\]]")) then "[[\($path)|\($base)]]"
+        else "[[\($path)#\($head)|\($base)]]" end;
+    def safe: gsub("(?<![\\w/])#(?=[A-Za-z])"; "\\#");
+    def nums: .answers as $a
+      | "`\($a.kind.choice) \($a.kind.confidence | r2) · ready \($a.ready.score | r2) · target \($a.names_target.noul | r2) · owner \($a.needs_owner.noul | r2)`";
+    def row: "- \(.text | safe) — \(link) \(nums)" + (if .dup > 1 then " ×\(.dup)" else "" end);
+    def block($title; $note; $rows):
+      if ($rows | length) == 0 then empty
+      else "", "## \($title) (\($rows | length))", "", $note, "", ($rows[] | row) end;
+
+    . as $all
+    | [.[] | select(.lane != "unjudged")] as $d
+    | ($d | length) as $n
+    | if $n == 0 then "No items judged under the current questions. Run: pjm judge" else
+      ($d | group_by(.lane) | map({key: .[0].lane, value: length}) | from_entries) as $c
+      | def of($l): [$d[] | select(.lane == $l)];
+      [$d[] | select(.lane == "ready" and .go and (.sent | not))] as $agreed
+      | [$d[] | select(.lane == "ready" and (.go | not) and (.sent | not))] as $waiting
+      | [$d[] | select(.go and (.sent | not) and .lane != "ready" and .lane != "private")] as $disputed
+      | [$all[] | select(.sent)] as $sent
+      | "---", "type: generated", "---", "",
+      "# Triage", "",
+      "> Compiled by `pjm report` on \(now | strftime("%Y-%m-%d %H:%M")) UTC. Regenerate it; do not edit it.",
+      "> \($n) of \($all | length) open items judged by `\($d[0].model // "jev")`, questions version \($qv), \([$d[] | .usage.input_tokens // 0] | add) input tokens.",
+      "> Lanes: kind confidence ≥ \($t.kind), ready ≥ \($t.ready) of 3, target ≥ \($t.target), owner ≥ \($t.owner).",
+      "",
+      "| Lane | Items |", "| --- | ---: |",
+      (["ready", "shape", "research", "yours", "note", "unsure", "private"][] | "| \(.) | \($c[.] // 0) |"),
+      block("Agreed"; "Ready, and tagged \\#\($tag) by you. `pjm dispatch` sends these."; $agreed),
+      block("Ready, waiting on you"; "The judge reads these as work an agent could start on. Tag the line \\#\($tag) to agree."; $waiting),
+      (if ($disputed | length) == 0 then empty else
+         "", "## Tagged, the judge disagrees (\($disputed | length))", "",
+         "You tagged these; the judge does not read them as ready. Edit the line until it does, or leave it for yourself.", "",
+         ($disputed[] | row + " — **\(.lane)**" + (if .lane == "shape" then ": \(.gap)" else "" end)) end),
+      (if ($sent | length) == 0 then empty else
+         "", "## Dispatched (\($sent | length))", "", "Handed to Firstmate.", "",
+         ($sent[] | "- \(.text | safe) — \(link)") end),
+      (of("shape") | map(select(.go | not)) | if length == 0 then empty else
+         "", "## Needs shaping (\(length))", "", "Software work that is missing something. The gap is the question to answer.",
+         (group_by(.gap)[] | "", "### \(.[0].gap) (\(length))", "", (.[] | row)) end),
+      block("Research"; "Investigate or decide before building. Candidates for a scout task."; of("research")),
+      block("Yours"; "Needs your hands, a credential, a payment or a decision."; of("yours")),
+      block("Notes"; "Read as not a task. Candidates for unticking into prose or deleting."; of("note")),
+      block("Unsure"; "Low confidence on what kind of item this is. Worth a look: these show where the questions are weak."; of("unsure")),
+      (if ($c.private // 0) > 0 then "", "## Private", "", "\($c.private) items read as personal or business administration. They are not listed here." else empty end),
+      "", "## Kind confidence", "",
+      "| Confidence | Items |", "| --- | ---: |",
+      ([["below 0.6", 0, 0.6], ["0.6 to 0.8", 0.6, 0.8], ["0.8 to 0.95", 0.8, 0.95], ["0.95 and up", 0.95, 2]][]
+       | . as [$label, $lo, $hi]
+       | "| \($label) | \([$d[] | select(.answers.kind.confidence >= $lo and .answers.kind.confidence < $hi)] | length) |"),
+      "", "## Spot check", "",
+      "Evenly spaced across the judged items, private ones left out. Disagreements here are the evidence for changing a question or a threshold.", "",
+      "| Item | Lane | Kind | Ready | Target | Owner |", "| --- | --- | --- | ---: | ---: | ---: |",
+      ([$d[] | select(.lane != "private")] as $p
+       | ($p | length) as $m
+       | ([$m, 20] | min) as $k
+       | range(0; $k) as $i | $p[($i * $m / $k) | floor]
+       | "| \(.text[0:90] | safe | gsub("\\|"; "\\|")) | \(.lane) | \(.answers.kind.choice) \(.answers.kind.confidence | r2) | \(.answers.ready.score | r2) | \(.answers.names_target.noul | r2) | \(.answers.needs_owner.noul | r2) |")
+      end')
+  if [[ -n "$out" ]]; then
+    mkdir -p "$(dirname "$out")"
+    printf '%s\n' "$text" > "$out"
+    say "wrote $(anfs_display "$out")"
+    anfs_result path "$out"
+  else
+    printf '%s\n' "$text"
+  fi
+}
+
+# --- dispatch -----------------------------------------------------------------------------
+#
+# A proof of concept, not a settled design. Firstmate takes work as a free-text note; the note
+# below has the shape of the ones it has handled. An item's project is the Firstmate project its
+# space maps to (`projects:` in config.yml); an item with none is not sent.
+
+cmd_dispatch() {
+  local dry=${CLI_OPT[dry-run]:-false} delivery projects tmp
+  _require_jq
+  _require_items
+  _state_files
+  delivery=$(_cfg .delivery "ship, local-only, yolo off. Do not merge without asking the captain.")
+  projects=$(_cfg_json .projects)
+  tmp=$(mktemp -d "${TMPDIR:-/tmp}/pjm-dispatch.XXXXXX")
+  # shellcheck disable=SC2064
+  trap "rm -rf '$tmp'" EXIT
+
+  _view | jq -c --argjson projects "$projects" '
+    .[] | select(.lane == "ready" and .go and (.sent | not)) | . + {project: ($projects[.space] // "")}' > "$tmp/agreed"
+
+  # The outbox holds what this run would send, and nothing older
+  mkdir -p "$PJM_OUTBOX/sent"
+  rm -f "$PJM_OUTBOX"/*.md
+
+  local item id project skipped=0
+  local -a ids=()
+  while IFS= read -r item <&4; do
+    project=$(jq -r .project <<< "$item")
+    if [[ -z "$project" ]]; then
+      warn "no project for the space '$(jq -r .space <<< "$item")': $(jq -r '.text[0:70]' <<< "$item")"
+      skipped=$((skipped + 1))
+      continue
+    fi
+    id=$(jq -r .key <<< "$item" | _sha)
+    jq -r --arg delivery "$delivery" '
+      "# \(.text) (project \(.project))", "", .text, "",
+      ("Context: from the note \(.file)"
+        + (if .section != "" then ", under \"\(.section)\"" else "" end)
+        + (if .parent != "" then "; it is a sub-item of \"\(.parent)\"" else "" end) + "."),
+      ("Source: vault \(.vault)" + (if .doc != "" then ", document \(.doc)" else "" end) + ", line \(.line)."),
+      "", "Delivery: \($delivery)"' <<< "$item" > "$PJM_OUTBOX/$id.md"
+    printf '%s\n' "$item" > "$tmp/$id.json"
+    ids+=("$id")
+  done 4< "$tmp/agreed"
+
+  if (( ${#ids[@]} == 0 )); then
+    say "nothing to dispatch: no item is both ready and tagged (pjm list)"
+    anfs_result queued 0 sent 0 skipped "$skipped"
+    return 0
+  fi
+  if $dry; then
+    say "dry run: ${#ids[@]} notes written to $(anfs_display "$PJM_OUTBOX"), nothing sent"
+    anfs_result queued "${#ids[@]}" sent 0 skipped "$skipped" path "$PJM_OUTBOX"
+    return 0
+  fi
+
+  anfs_require firstmate "ppm install firstmate"
+  anfs_confirm "this gives ${#ids[@]} notes to Firstmate" "Send?"
+  local sent=0 failed=0
+  for id in "${ids[@]}"; do
+    if firstmate note "$PJM_OUTBOX/$id.md" >/dev/null; then
+      jq -c --arg id "$id" '{key, id: $id, at: (now | todate), project, file, line, text}' \
+        "$tmp/$id.json" >> "$PJM_DISPATCHED"
+      mv "$PJM_OUTBOX/$id.md" "$PJM_OUTBOX/sent/$id.md"
+      sent=$((sent + 1))
+    else
+      warn "firstmate did not take $(anfs_display "$PJM_OUTBOX/$id.md"); it stays in the outbox"
+      failed=$((failed + 1))
+    fi
+  done
+  say "sent $sent, failed $failed"
+  anfs_result queued "${#ids[@]}" sent "$sent" skipped "$skipped" failed "$failed"
+  (( failed == 0 ))
+}
+
+cli_dispatch "$@"

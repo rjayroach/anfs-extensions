@@ -1,0 +1,6 @@
+# Words or phrases that must never leave this machine, one per line.
+# Matched as whole words, case-insensitively, against an item's text, file
+# path, section, parent and neighbours. A matching item is not sent.
+#
+# Good candidates: names of people, clients, banks and agencies; account
+# labels; project code names you keep private.

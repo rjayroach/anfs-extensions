@@ -1,0 +1,36 @@
+# pjm's settings (pjm help). Everything but `sources` has the default shown.
+
+# Where items come from: each entry is a command, one word per element, that prints items as
+# JSON. Start narrow; add more once the first report looks right.
+sources:
+  - [pvm, items, --json, --space, user/dev]
+  # - [pvm, items, --json, --space, anfs]
+  # A directory that is not linked to a space is named by its path (the vault-scan spike's
+  # other candidates were spaces/cnfs/products, spaces/rws/products and spaces/lgat/product):
+  # - [pvm, items, --json, "/Users/roberto/Library/Mobile Documents/iCloud~md~obsidian/Documents/apex/spaces/cnfs/products"]
+
+# Where `pjm report` writes. Left out, it prints. Keep it somewhere the sources do not read
+# (the vault's pvm.yml excludes _generated).
+report: "~/Library/Mobile Documents/iCloud~md~obsidian/Documents/apex/_generated/Triage.md"
+
+# The model. The key is read from the environment variable named here; with a fnox.toml beside
+# this file, `pjm judge` runs under `fnox exec` to get it.
+#endpoint: https://api.typesafe.ai/v1/systemone
+#model: jev-latest
+#key_env: TYPESAFE_API_KEY
+
+# What sorts an answered item into a lane
+#thresholds:
+#  kind: 0.6      # below this confidence on `kind` an item is "unsure"
+#  ready: 2.0     # `ready` score needed for the ready lane (scale 0..3)
+#  target: 0.6    # `names_target` probability needed for the ready lane
+#  owner: 0.6     # `needs_owner` probability that sends an item to "yours"
+
+# The tag that says you agree an item may be dispatched: #go on its line
+#go_tag: go
+
+# Dispatch (a proof of concept). An item goes to the Firstmate project its space maps to
+# (firstmate project add); an item whose space is not here is not sent.
+projects: {}
+#  user/dev: pvm
+#delivery: "ship, local-only, yolo off. Do not merge without asking the captain."

@@ -2,7 +2,7 @@
 # pjm — Personal Judge Manager
 #
 # pjm sits between sources of work items and the agents that do the work. A source is any command
-# that prints items as JSON (`pvm items --json`); pjm asks TypeSafe's System One model (Jev) typed
+# that prints items as JSON (`ovm items --json`); pjm asks TypeSafe's System One model (Jev) typed
 # questions about each item, sorts the answers into lanes with plain jq, and hands the items you
 # and the judge agree on to Firstmate.
 #
@@ -208,7 +208,7 @@ _view() {
 # --- pull ---------------------------------------------------------------------------------
 #
 # A source prints a JSON array of items. What pjm reads of one: vault_id, vault, file, line, doc,
-# space, section, parent, tags, text (`pvm items --json`). It adds: go (the tag is on it), the
+# space, section, parent, tags, text (`ovm items --json`). It adds: go (the tag is on it), the
 # text and parent without that tag, nearby (the items around it in the same section), dup (how
 # many items say the same) and key, the item's identity: where it is and what it says.
 

@@ -1,8 +1,9 @@
-version: 0.1.0
+version: 0.1.1
 author: rjayroach
-# pvm is the one source of items so far. fnox is where the model's key comes from; firstmate is
+# ovm (in stack's obsidian package) is the one source of items so far; it has no `items` yet
+# (units/ovm.md, plan 02). fnox is where the model's key comes from; firstmate is
 # what `pjm dispatch` hands notes to, and is only needed for that.
 depends:
-  - pvm
+  - obsidian
   - fnox
 brew: [jq]

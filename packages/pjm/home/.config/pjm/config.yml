@@ -3,14 +3,14 @@
 # Where items come from: each entry is a command, one word per element, that prints items as
 # JSON. Start narrow; add more once the first report looks right.
 sources:
-  - [pvm, items, --json, --space, user/dev]
-  # - [pvm, items, --json, --space, anfs]
+  - [ovm, items, --json, --space, user/dev]
+  # - [ovm, items, --json, --space, anfs]
   # A directory that is not linked to a space is named by its path (the vault-scan spike's
   # other candidates were spaces/cnfs/products, spaces/rws/products and spaces/lgat/product):
-  # - [pvm, items, --json, "/Users/roberto/Library/Mobile Documents/iCloud~md~obsidian/Documents/apex/spaces/cnfs/products"]
+  # - [ovm, items, --json, "/Users/roberto/Library/Mobile Documents/iCloud~md~obsidian/Documents/apex/spaces/cnfs/products"]
 
 # Where `pjm report` writes. Left out, it prints. Keep it somewhere the sources do not read
-# (the vault's pvm.yml excludes _generated).
+# (the vault's ovm.yml excludes _generated).
 report: "~/Library/Mobile Documents/iCloud~md~obsidian/Documents/apex/_generated/Triage.md"
 
 # The model. The key is read from the environment variable named here; with a fnox.toml beside

@@ -1,4 +1,4 @@
-# ethereum.zsh
+# ethereum.sh (rjayroach/ethereum), in either shell
 
 # Ethereum RPC endpoints (get free keys from Alchemy/Infura)
 export ETH_RPC_URL="https://eth-mainnet.g.alchemy.com/v2/YOUR_KEY"

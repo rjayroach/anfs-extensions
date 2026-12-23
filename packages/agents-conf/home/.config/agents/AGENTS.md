@@ -27,4 +27,4 @@ Roteoh is the consulting company helping organisations adopt anfs. In a space, d
 - Build on existing patterns; check before reinventing.
 - Production-ready by default.
 - Consider both macOS and Linux.
-- In a project chorus manages, follow chorus (its brief says when).
+- In a space agm guards, follow the agm skill (its start hook says when).

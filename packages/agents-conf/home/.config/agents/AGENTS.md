@@ -28,3 +28,21 @@ Roteoh is the consulting company helping organisations adopt anfs. In a space, d
 - Production-ready by default.
 - Consider both macOS and Linux.
 - In a space agm guards, follow the agm skill (its start hook says when).
+
+## Asking and answering
+- One ask per message, last, addressed `<item> Q<n>` (the item's short id, no `anfs-`; never a
+  title or "section 3"). Shape: the address and a few words; what it is (2–4 lines);
+  Done / To do / Reverses (checked against main); `Rec:` the recommendation.
+- Kinds: a question (`Rec: yes`), a choice (a, b, c), a batch (an item's numbered questions), a go
+  (start work). Everything else is information and needs no answer.
+- An unanswered ask stays on its item, never repeated as "still open"; `open?` lists them.
+- Answers (no address: the last ask): `y` the recommendation; `n — why`; `b` an option;
+  `y 1-3,5; n 4; 6b` a batch; `y all`; `kiv` deferred, still needs me; `?` explain more; `skip`;
+  `go`; `<item> Q<n> y` out of order; `open?`. After `—`: a note recorded with the answer.
+
+## Background agents' replies
+- Never shown when they arrive. Queued; my message is handled first, and the current thread
+  finishes (no agent's report in the middle of a run of questions).
+- Then one line each: the agent's subject, what it did in a few words, whether it needs me. Ask:
+  handle them now, or continue?
+- `agents` lists the queue; `agent <n>` gives one in full; `agents later` holds them all.

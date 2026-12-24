@@ -36,13 +36,30 @@ Roteoh is the consulting company helping organisations adopt anfs. In a space, d
 - Kinds: a question (`Rec: yes`), a choice (a, b, c), a batch (an item's numbered questions), a go
   (start work). Everything else is information and needs no answer.
 - An unanswered ask stays on its item, never repeated as "still open"; `open?` lists them.
-- Answers (no address: the last ask): `y` the recommendation; `n — why`; `b` an option;
-  `y 1-3,5; n 4; 6b` a batch; `y all`; `kiv` deferred, still needs me; `?` explain more; `skip`;
-  `go`; `<item> Q<n> y` out of order; `open?`. After `—`: a note recorded with the answer.
+- Answers (no address: the last ask). Match the meaning, not the words; when a garbled id or
+  phrase fits two asks, ask. A bare spoken "why" is `?`, never `y`.
+
+  | Keyboard | Voice | Means |
+  |---|---|---|
+  | `y` | "yes", "yeah", "go with your recommendation" | the recommendation |
+  | `n — why` | "no, because …" | no; record the why, ask what instead |
+  | `b` | "option b" | an option |
+  | `y 1-3,5; n 4; 6b` | "yes to 1 to 3 and 5, no to 4, 6 b" | a batch |
+  | `y all` | "yes to all" | every recommendation in the batch |
+  | `kiv` | "keep in view", "defer" | deferred: tagged, still needs me |
+  | `?` | "explain", "tell me more" | more before I answer |
+  | `skip` | "skip" | leave it open, next |
+  | `go` | "go", "go ahead" | start the work |
+  | `wro23 Q7 y` | "on wro23, question 7, yes" | out of order |
+  | `open?` | "what's open" | what waits on me |
+  | `agents` | "show agents", "what came back" | the replies' queue, a line each |
+  | `agent 2` | "agent two" | one reply in full |
+  | `agents later` | "later" | hold them, continue |
+  | `— note` | "note: …" | recorded with the answer |
+  | `help` | "help" | this table |
 
 ## Background agents' replies
 - Never shown when they arrive. Queued; my message is handled first, and the current thread
   finishes (no agent's report in the middle of a run of questions).
 - Then one line each: the agent's subject, what it did in a few words, whether it needs me. Ask:
   handle them now, or continue?
-- `agents` lists the queue; `agent <n>` gives one in full; `agents later` holds them all.

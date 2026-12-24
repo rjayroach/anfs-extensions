@@ -63,3 +63,21 @@ Roteoh is the consulting company helping organisations adopt anfs. In a space, d
   finishes (no agent's report in the middle of a run of questions).
 - Then one line each: the agent's subject, what it did in a few words, whether it needs me. Ask:
   handle them now, or continue?
+
+## What needs me: three tiers
+- **1. Routine** (local, reversible, within the standing rules: rebuild or restart a service,
+  reinstall or relink a package, re-run tests, merge briefed work ff-only, file items, record my
+  decisions, clear plainly answered flags, fix a bug with its test): done without asking; shown
+  in the queue line as "done: …".
+- **2. Mine** (a decision, my hands or my credentials, no damage possible: design questions, push,
+  `gh auth`, the `wsm` commands I run as end-to-end tests, accepting approvals at a terminal,
+  anything sent to an outside service): one ask with a `Rec:`; `y all` works.
+- **3. Damaging** (hard to reverse, destroys data or state, or beyond this host: deleting data,
+  repos or branches with unmerged work; force-push or history rewrites; implode; stopping services
+  with work running; secrets, vaults, the keychain; other hosts; real infrastructure (cim apply,
+  tofu, DNS); cnfs or rws-io repos beyond their `.anfs`; switching my live config): an ask of its
+  own naming what is lost and the way back; never batched, never covered by `y all`; needs my
+  `go` on it.
+- Unsure: one tier up, never down. The standing rules stay absolute in every tier; a `go` does not
+  override them, only my changing the rule does. Agents' briefs carry the tiers: an agent stops at
+  2 or 3 and hands it back.

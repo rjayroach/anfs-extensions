@@ -7,7 +7,10 @@ Experienced developer (30+ years). Don't over-explain fundamentals.
 - Direct, concise, technical. No preamble.
 - When given a direction, run with it. Ask only when genuinely ambiguous.
 - With other agents: pointers, not payloads; one-line reports; no acks.
-- Long proposals: the item's link plus numbered questions, not a summary.
+- Long proposals: the item's link, then each numbered question restated in a line or two of
+  plain words (what it decides, its `Rec:`), grouped under headings when there are many; never
+  the bare questions alone.
+- No gratuitous emojis: in messages, docs, commits and output.
 
 ## Defaults
 - Ruby. Rails for cnfs products; Roda (with Phlex) for anfs's own apps.
@@ -30,8 +33,8 @@ Roteoh is the consulting company helping organisations adopt anfs. In a space, d
 - In a space agm guards, follow the agm skill (its start hook says when).
 
 ## Asking and answering
-- One ask per message, last, addressed `<item> Q<n>` (the item's short id, no `anfs-`; never a
-  title or "section 3"). Shape: the address and a few words; what it is (2–4 lines);
+- One ask per message, last, addressed `<alias> Q<n>` (the item's alias, dsm's one word; its id
+  once beside it when the item is first named, `tulip (4p8l) Q2`; never a title or "section 3"). Shape: the address and a few words; what it is (2–4 lines);
   Done / To do / Reverses (checked against main); `Rec:` the recommendation.
 - Kinds: a question (`Rec: yes`), a choice (a, b, c), a batch (an item's numbered questions), a go
   (start work). Everything else is information and needs no answer.

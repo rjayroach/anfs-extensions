@@ -21,10 +21,10 @@ pjm_setup() {
   mkdir -p "$HOME/.local/lib"
   ln -s "$(cd "$lib" && pwd -P)" "$HOME/.local/lib/anfs"
 
-  CONF="$XDG_CONFIG_HOME/pjm"
-  STATE="$XDG_STATE_HOME/pjm"
+  CONF="$XDG_CONFIG_HOME/anfs/tools/pjm"
+  STATE="$XDG_STATE_HOME/anfs/tools/pjm"
   mkdir -p "$CONF"
-  cp "$BATS_TEST_DIRNAME/../home/.config/pjm/questions.json" "$CONF/questions.json"
+  cp "$BATS_TEST_DIRNAME/../home/.config/anfs/tools/pjm/questions.json" "$CONF/questions.json"
   printf 'projects:\n  acme/dev: widget\n' > "$CONF/config.yml"
 
   export CURL_LOG="$BATS_TEST_TMPDIR/curl.log" CURL_ANSWER="$BATS_TEST_TMPDIR/answer.json"

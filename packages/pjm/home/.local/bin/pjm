@@ -19,7 +19,7 @@
 #
 # The model only answers the questions; the lanes are the thresholds below. Jev picks, jq decides.
 #
-# Files in $PJM_CONFIG_HOME (~/.config/pjm):
+# Files in $PJM_CONFIG_HOME (~/.config/anfs/tools/pjm):
 #   config.yml      sources, report, endpoint, model, key_env, thresholds, go_tag, projects, delivery
 #   questions.json  the questions; a change re-judges everything
 #   never-send      words or phrases, one per line, matched whole and case-insensitively; an item
@@ -27,7 +27,7 @@
 #                   neighbour matches the item goes without its neighbours
 #   fnox.toml       optional: where the key comes from (fnox exec), when it is not in the environment
 #
-# State in $PJM_STATE_HOME (~/.local/state/pjm): items.jsonl (the last pull), decisions.jsonl and
+# State in $PJM_STATE_HOME (~/.local/state/anfs/tools/pjm): items.jsonl (the last pull), decisions.jsonl and
 # dispatched.jsonl (append-only), requests.jsonl (the last judge --dry-run), outbox/ (the notes).
 #
 # pjm never writes to an item's source. Every command takes --json.

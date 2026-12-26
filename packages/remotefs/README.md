@@ -1,6 +1,6 @@
 # remotefs
 
-Mounts a remote directory over ssh (sshfs) under a name, at `~/.local/share/remotefs/mnt/<label>` (`REMOTEFS_MOUNT_HOME`; `~/mnt` while a machine's mounts are still at that old default):
+Mounts a remote directory over ssh (sshfs) under a name, at `~/.local/share/anfs/tools/remotefs/mnt/<label>` (`REMOTEFS_MOUNT_HOME`; `~/mnt` while a machine's mounts are still at that old default):
 
 ```bash
 remotefs add web1                      # web1: (your home there) at <mounts>/web1
@@ -17,10 +17,10 @@ letters, digits, `.`, `_` and `-`: a label is the config key, the directory unde
 on macOS, the volume's name in Finder.
 
 Settings (`REMOTEFS_MOUNT_HOME`, the default options, `REMOTEFS_SSHFS`, the three timeouts) are
-documented in `~/.config/remotefs/remotefs.env`; this machine's go in `remotefs.local.env` beside it
+documented in `~/.config/anfs/tools/remotefs/remotefs.env`; this machine's go in `remotefs.local.env` beside it
 (`remotefs config list` shows them, `remotefs config set NAME=value` writes).
 
-Definitions are in `~/.config/remotefs/mounts.yml` (`remotefs edit`):
+Definitions are in `~/.config/anfs/tools/remotefs/mounts.yml` (`remotefs edit`):
 
 ```yaml
 web1-logs:

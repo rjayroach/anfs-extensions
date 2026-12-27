@@ -32,6 +32,12 @@ Roteoh is the consulting company helping organisations adopt anfs. In a space, d
 - Consider both macOS and Linux.
 - In a space agm guards, follow the agm skill (its start hook says when).
 
+## Test data
+Until further notice (2026-12-28), container and VM data is test data: nothing is in production,
+everything is in heavy development. Remove containers and VMs and delete their data whenever the
+work needs it, provided no other agent or job depends on them for its current work (check the
+running sessions and jobs first). Consumers recreate theirs (cnfs's seed data).
+
 ## Asking and answering
 - One ask per message, last, addressed `<alias> Q<n>` (the item's alias, dsm's one word; its id
   once beside it when the item is first named, `tulip (4p8l) Q2`; never a title or "section 3"). Shape: the address and a few words; what it is (2–4 lines);
@@ -75,8 +81,8 @@ Roteoh is the consulting company helping organisations adopt anfs. In a space, d
 - **2. Mine** (a decision, my hands or my credentials, no damage possible: design questions, push,
   `gh auth`, the `wsm` commands I run as end-to-end tests, accepting approvals at a terminal,
   anything sent to an outside service): one ask with a `Rec:`; `y all` works.
-- **3. Damaging** (hard to reverse, destroys data or state, or beyond this host: deleting data,
-  repos or branches with unmerged work; force-push or history rewrites; implode; stopping services
+- **3. Damaging** (hard to reverse, destroys data or state, or beyond this host: deleting data
+  (container and VM data excepted: Test data), repos or branches with unmerged work; force-push or history rewrites; implode; stopping services
   with work running; secrets, vaults, the keychain; other hosts; real infrastructure (cim apply,
   tofu, DNS); cnfs or rws-io repos beyond their `.anfs`; switching my live config): an ask of its
   own naming what is lost and the way back; never batched, never covered by `y all`; needs my

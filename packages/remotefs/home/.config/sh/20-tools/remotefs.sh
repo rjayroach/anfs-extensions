@@ -11,7 +11,8 @@ remotefs() {
     if [[ $# -eq 0 ]]; then
       dir=$(command remotefs path) || return $?
     else
-      command remotefs mount "$1" >/dev/null || return $?
+      # -q: only a row that failed or was refused, and on stderr, so the cd is all you see
+      command remotefs up -q "$1" >&2 || return $?
       dir=$(command remotefs path "$1") || return $?
     fi
     builtin cd "$dir"

@@ -3,12 +3,12 @@
 Mounts a remote directory over ssh (sshfs) under a name, at `~/.local/share/anfs/tools/remotefs/mnt/<label>` (`REMOTEFS_MOUNT_HOME`; `~/mnt` while a machine's mounts are still at that old default):
 
 ```bash
-remotefs add web1                      # web1: (your home there) at <mounts>/web1
-remotefs add web1-logs web1:/var/log   # a second path on the same host
-remotefs mount web1                    # or: remotefs up web1, remotefs mount --all
-remotefs list 'web*' --state=mounted   # MOUNT REMOTE MOUNTPOINT STATE
-remotefs cd web1                       # mount it if it is not, and go there
-remotefs umount web1                   # -f when it is busy or not answering
+remotefs create web1                      # web1: (your home there) at <mounts>/web1
+remotefs create web1-logs web1:/var/log   # a second path on the same host
+remotefs up web1                          # or: remotefs up --all
+remotefs list 'web*' --state=mounted      # MOUNT REMOTE MOUNTPOINT STATE
+remotefs cd web1                          # mount it if it is not, and go there
+remotefs down web1                        # -f when it is busy or not answering
 ```
 
 **The label is the ssh host alias**, so user, port and key stay in `~/.ssh/config` and an entry
@@ -32,11 +32,16 @@ web1-logs:
 
 Every mount gets `reconnect`, `ServerAliveInterval=15` and `ServerAliveCountMax=3`, so a dropped
 connection comes back by itself. While the host is away the mount is `stale`: still mounted, not
-answering. It recovers when the host does, and `remotefs umount` clears it either way.
+answering. It recovers when the host does, and `remotefs down` clears it either way.
+
+`create`, `remove`, `up` and `down` print what they do as rows, a label each (THING CHANGE STATUS
+DETAIL: done, kept, failed, refused), then a summary and a `next:`; with `-n` the same rows as a
+plan, nothing changed. One that fails or is refused is exit 1, and does not stop the rest.
 
 Like every anfs tool: `--json` (`list` as objects with `label`, `remote`, `mountpoint`, `state`;
-`add`, `mount`, `umount` and `remove` as one object per label), `-d`, `anfs logs remotefs`, and
-exit 64 when used wrongly.
+`create`, `remove`, `up` and `down` as JSON Lines: a row each, `{"item","change","status",
+"detail",...}`, a `{"result":{...}}` per label, then the summary and the next), `-d`, `anfs logs
+remotefs`, and exit 64 when used wrongly. `remotefs help mounts` is the manual.
 
 Before mounting, `remotefs` checks that ssh can log in without asking for anything, because sshfs
 given a host it cannot log in to waits instead of failing.

@@ -534,7 +534,7 @@ cmd_show() {
   anfs_field state "$(state_of "$M_MOUNTPOINT")"
   anfs_field --text "${cmd//"$HOME"\//\~/}" command "$cmd"
   anfs_items argv "${argv[@]}"
-  anfs_items options ${M_OPTIONS[@]+"${M_OPTIONS[@]}"}
+  anfs_items options "${M_OPTIONS[@]}"
   anfs_detail
 }
 

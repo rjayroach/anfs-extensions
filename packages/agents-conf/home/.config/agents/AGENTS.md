@@ -19,7 +19,7 @@ Experienced developer (30+ years). Don't over-explain fundamentals.
 - Prefer open formats (Markdown, Mermaid, SVG, CSV, JSON). Never Microsoft Office formats.
 
 ## Layering
-Spaces live in `~/.local/share/anfs/spaces`. Each layer consumes the one above it:
+Spaces live in `~/.local/share/anfs/organizations/<org>/spaces`. Each layer consumes the one above it:
 - **anfs** — the agent-native full stack, an open toolkit
 - **cnfs** — the Rails/Partitia app framework; consumes anfs
 - **products** — RWS, a virtual cloud provider; LGAT, an end-user product and RWS's first tenant

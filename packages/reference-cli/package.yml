@@ -8,3 +8,4 @@ categories: [pde]
 depends: [anfs/cli]
 meta:
   layer: person
+links: [.local/lib/anfs.d/reference-cli/]

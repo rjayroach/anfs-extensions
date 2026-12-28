@@ -1,0 +1,3 @@
+# reference-cli's renamed variables (anfs-5q0ek, pug): <old> TAB <new> a line, read by anfs migrate and
+# anfs validate beside core's (lib/anfs/renames.tsv, its format).
+PPM_IGNORE_DIRS	_PPM_IGNORE_DIRS

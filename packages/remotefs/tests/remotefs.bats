@@ -18,12 +18,12 @@ setup() {
   command -v yq >/dev/null || skip "yq is not installed"
   BIN="$BATS_TEST_TMPDIR/bin"
   mkdir -p "$BATS_TEST_TMPDIR/home/.local/lib" "$BIN"
-  ln -s "$(cd "$lib" && pwd -P)" "$BATS_TEST_TMPDIR/home/.local/lib/anfs"
-  export ANFS_LIB="$(cd -P "$BATS_TEST_TMPDIR/home/.local/lib/anfs" && pwd)"
+  ln -s "$(cd "$lib" && pwd -P)" "$BATS_TEST_TMPDIR/home/.anfs-lib"
+  export ANFS_LIB="$(cd -P "$BATS_TEST_TMPDIR/home/.anfs-lib" && pwd)"
   HOME=$(cd "$BATS_TEST_TMPDIR/home" && pwd -P)
   XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share"
   XDG_STATE_HOME="$HOME/.local/state" XDG_CACHE_HOME="$HOME/.cache"
-  unset _REMOTEFS_CONFIG ANFS_REMOTEFS_MOUNT_DIR ANFS_REMOTEFS_DEFAULT_OPTIONS ANFS_REMOTEFS_SSHFS ANFS_DEBUG ANFS_JSON
+  unset ANFS_REMOTEFS_CONFIG ANFS_REMOTEFS_MOUNT_DIR ANFS_REMOTEFS_DEFAULT_OPTIONS ANFS_REMOTEFS_SSHFS ANFS_DEBUG ANFS_JSON
   unset ANFS_REMOTEFS_CONFIG_HOME ANFS_REMOTEFS_DATA_HOME ANFS_REMOTEFS_STATE_HOME ANFS_REMOTEFS_CACHE_HOME
   export HOME XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME
   export ANFS_LOG=off _ANFS_TABLE=tsv ANFS_REMOTEFS_MOUNT_TIMEOUT=2 ANFS_REMOTEFS_STAT_TIMEOUT=1
@@ -350,7 +350,7 @@ Options:
 }
 
 @test "remotefs config: list, set and get on a temp home (core's lib/anfs/config.sh)" {
-  [[ -f "$HOME/.local/lib/anfs/config.sh" ]] || skip "this core's lib/anfs has no config.sh"
+  [[ -f "$HOME/.anfs-lib/config.sh" ]] || skip "this core's lib/anfs has no config.sh"
   mkdir -p "$XDG_CONFIG_HOME/anfs/tools/remotefs"
   cp "$BATS_TEST_DIRNAME/../home/.config/anfs/tools/remotefs/remotefs.env" "$XDG_CONFIG_HOME/anfs/tools/remotefs/"
   run "$RFS" config list

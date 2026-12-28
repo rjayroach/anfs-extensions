@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # remotefs — named mounts of remote directories over ssh (sshfs)
 #
-# A mount is a label in $_REMOTEFS_CONFIG. By convention the label is the ssh host alias, so
+# A mount is a label in $ANFS_REMOTEFS_CONFIG. By convention the label is the ssh host alias, so
 # everything about the connection stays in ~/.ssh/config and an entry needs nothing else:
 #
 #   remotefs create web1                      web1:          at <mounts>/web1
@@ -14,7 +14,7 @@ set -euo pipefail
 # <prefix>/bin/anfs, its links followed until one has it (core AGENTS.md, "Where the library is")
 _anfs_lib=${ANFS_LIB:-}
 if [ -z "$_anfs_lib" ] && _anfs_lib=$(command -v anfs); then
-  while [ ! -d "${_anfs_lib%/*/*}/lib/anfs" ] && [ -L "$_anfs_lib" ]; do
+  while [ ! -f "${_anfs_lib%/*/*}/lib/anfs/paths.sh" ] && [ -L "$_anfs_lib" ]; do
     _anfs_l=$(readlink "$_anfs_lib"); case $_anfs_l in /*) _anfs_lib=$_anfs_l ;; *) _anfs_lib=${_anfs_lib%/*}/$_anfs_l ;; esac
   done
   _anfs_lib=${_anfs_lib%/*/*}/lib/anfs
@@ -47,7 +47,7 @@ source "$_ANFS_LIB_DIR/table.sh"
 if [[ -f "$_ANFS_LIB_DIR/config.sh" ]]; then source "$_ANFS_LIB_DIR/config.sh"; fi
 
 anfs_tool_paths remotefs
-: "${_REMOTEFS_CONFIG:=$ANFS_REMOTEFS_CONFIG_HOME/mounts.yml}"
+: "${ANFS_REMOTEFS_CONFIG:=$ANFS_REMOTEFS_CONFIG_HOME/mounts.yml}"
 # Where a mount goes when its entry names no mountpoint: <here>/<label>. remotefs's DATA (anfs-46eb9:
 # nothing in home outside XDG): no root on either platform, the same path on every machine; ~/mnt,
 # the old default, while a machine's mounts are still there (a directory, no link, none at the default)
@@ -120,7 +120,7 @@ topic_mounts() {
 A label is lowercase letters, digits, . _ and -. Name it after the ssh host
 (web1), and a further path on the same host <host>-<what> (web1-logs).
 
-Definitions: $_REMOTEFS_CONFIG (~/.config/anfs/tools/remotefs/mounts.yml)
+Definitions: $ANFS_REMOTEFS_CONFIG (~/.config/anfs/tools/remotefs/mounts.yml)
   web1:
     remote: web1:              [user@]host:[path], as sshfs takes it
     mountpoint: <dir>          optional; default <mounts>/<label>
@@ -159,18 +159,18 @@ require_yq() {
 
 # Every label, one per line
 labels() {
-  [[ -f "$_REMOTEFS_CONFIG" ]] || return 0
-  yq -r '(. // {}) | keys | .[]' "$_REMOTEFS_CONFIG"
+  [[ -f "$ANFS_REMOTEFS_CONFIG" ]] || return 0
+  yq -r '(. // {}) | keys | .[]' "$ANFS_REMOTEFS_CONFIG"
 }
 
 has_label() {
-  [[ -f "$_REMOTEFS_CONFIG" ]] || return 1
-  L="$1" yq -e 'has(strenv(L))' "$_REMOTEFS_CONFIG" >/dev/null 2>&1
+  [[ -f "$ANFS_REMOTEFS_CONFIG" ]] || return 1
+  L="$1" yq -e 'has(strenv(L))' "$ANFS_REMOTEFS_CONFIG" >/dev/null 2>&1
 }
 
 # A field of a label's entry, or "" when unset
 field() {
-  L="$1" yq -r ".[strenv(L)].$2 // \"\"" "$_REMOTEFS_CONFIG"
+  L="$1" yq -r ".[strenv(L)].$2 // \"\"" "$ANFS_REMOTEFS_CONFIG"
 }
 
 # Load a label's entry into M_REMOTE, M_MOUNTPOINT (whole, ~ expanded) and M_OPTIONS (an array:
@@ -185,12 +185,12 @@ load_mount() {
   [[ -n "$mp" ]] || mp="$ANFS_REMOTEFS_MOUNT_DIR/$label"
   M_MOUNTPOINT="${mp/#\~/$HOME}"
   M_OPTIONS=()
-  if [[ "$(L="$label" yq -r '.[strenv(L)].defaults' "$_REMOTEFS_CONFIG")" != false ]]; then
+  if [[ "$(L="$label" yq -r '.[strenv(L)].defaults' "$ANFS_REMOTEFS_CONFIG")" != false ]]; then
     read -ra M_OPTIONS <<< "$ANFS_REMOTEFS_DEFAULT_OPTIONS"
   fi
   while IFS= read -r opt; do
     [[ -z "$opt" ]] || M_OPTIONS+=("$opt")
-  done < <(L="$label" yq -r '.[strenv(L)].options // [] | .[]' "$_REMOTEFS_CONFIG")
+  done < <(L="$label" yq -r '.[strenv(L)].options // [] | .[]' "$ANFS_REMOTEFS_CONFIG")
   # Finder shows the volume by this name, not by the remote path
   ! is_macos || M_OPTIONS+=("volname=$label")
 }
@@ -402,30 +402,30 @@ cmd_create() {
   [[ "$label" =~ $LABEL_RE ]] || cli_usage_err "'$label' is not a label (lowercase letters, digits, . _ -)"
   [[ "$remote" == *:* ]] || cli_usage_err "'$remote' is not a remote ([user@]host:[path])"
   ! has_label "$label" || anfs_fail "$EX_EXISTS" "a mount named '$label' already exists (see: remotefs show $label)"
-  file="$(anfs_display "$_REMOTEFS_CONFIG")"
+  file="$(anfs_display "$ANFS_REMOTEFS_CONFIG")"
   anfs_item_width "$label" "$file"
   if dry; then
     mp="${mountpoint:-$ANFS_REMOTEFS_MOUNT_DIR/$label}"
     ${CLI_OPT[no-defaults]:-false} || read -ra opts <<< "$ANFS_REMOTEFS_DEFAULT_OPTIONS"
     while IFS= read -r opt; do [[ -z "$opt" ]] || opts+=("$opt"); done <<< "${CLI_OPT[option]:-}"
     ! is_macos || opts+=("volname=$label")
-    [[ -f "$_REMOTEFS_CONFIG" ]] || anfs_change "$file" create plan "no mounts are defined yet"
+    [[ -f "$ANFS_REMOTEFS_CONFIG" ]] || anfs_change "$file" create plan "no mounts are defined yet"
     anfs_change "$label" create plan "$remote at $(anfs_display "${mp/#\~/$HOME}")${opts[*]:+, options ${opts[*]}}; nothing is mounted"
     anfs_changes_plan "Would define $label"
   fi
 
-  if [[ ! -f "$_REMOTEFS_CONFIG" ]]; then
-    mkdir -p "$(dirname "$_REMOTEFS_CONFIG")"
-    printf '# remotefs mounts (remotefs help mounts): <label>: {remote, mountpoint, options, defaults}\n{}\n' > "$_REMOTEFS_CONFIG"
+  if [[ ! -f "$ANFS_REMOTEFS_CONFIG" ]]; then
+    mkdir -p "$(dirname "$ANFS_REMOTEFS_CONFIG")"
+    printf '# remotefs mounts (remotefs help mounts): <label>: {remote, mountpoint, options, defaults}\n{}\n' > "$ANFS_REMOTEFS_CONFIG"
     anfs_change "$file" create done "no mounts were defined"
   fi
-  L="$label" R="$remote" yq -i '.[strenv(L)].remote = strenv(R)' "$_REMOTEFS_CONFIG"
+  L="$label" R="$remote" yq -i '.[strenv(L)].remote = strenv(R)' "$ANFS_REMOTEFS_CONFIG"
   # Kept as typed, so a ~ stays a ~ and the file reads the same on another machine
-  [[ -z "$mountpoint" ]] || L="$label" V="$(anfs_display "$mountpoint")" yq -i '.[strenv(L)].mountpoint = strenv(V)' "$_REMOTEFS_CONFIG"
+  [[ -z "$mountpoint" ]] || L="$label" V="$(anfs_display "$mountpoint")" yq -i '.[strenv(L)].mountpoint = strenv(V)' "$ANFS_REMOTEFS_CONFIG"
   while IFS= read -r opt; do
-    [[ -z "$opt" ]] || L="$label" V="$opt" yq -i '.[strenv(L)].options += [strenv(V)]' "$_REMOTEFS_CONFIG"
+    [[ -z "$opt" ]] || L="$label" V="$opt" yq -i '.[strenv(L)].options += [strenv(V)]' "$ANFS_REMOTEFS_CONFIG"
   done <<< "${CLI_OPT[option]:-}"
-  ! ${CLI_OPT[no-defaults]:-false} || L="$label" yq -i '.[strenv(L)].defaults = false' "$_REMOTEFS_CONFIG"
+  ! ${CLI_OPT[no-defaults]:-false} || L="$label" yq -i '.[strenv(L)].defaults = false' "$ANFS_REMOTEFS_CONFIG"
 
   load_mount "$label"
   anfs_change "$label" create done "$M_REMOTE at $(anfs_display "$M_MOUNTPOINT")${M_OPTIONS[*]:+, options ${M_OPTIONS[*]}}" \
@@ -460,7 +460,7 @@ cmd_remove() {
       anfs_change "$label" remove failed "still mounted: not forgotten"
       continue
     fi
-    L="$label" yq -i 'del(.[strenv(L)])' "$_REMOTEFS_CONFIG"
+    L="$label" yq -i 'del(.[strenv(L)])' "$ANFS_REMOTEFS_CONFIG"
     anfs_change "$label" remove done "its entry: $M_REMOTE at $(anfs_display "$M_MOUNTPOINT")"
     anfs_result label "$label" removed? true
     n=$((n + 1))
@@ -572,14 +572,14 @@ cmd_cd() {
 }
 
 cmd_edit() {
-  mkdir -p "$(dirname "$_REMOTEFS_CONFIG")"
-  ${EDITOR:-vi} "$_REMOTEFS_CONFIG"
+  mkdir -p "$(dirname "$ANFS_REMOTEFS_CONFIG")"
+  ${EDITOR:-vi} "$ANFS_REMOTEFS_CONFIG"
 }
 
 # What cli.sh asks for on a tab press (complete_<kind>): one candidate per line, quickly. No yq.
 complete_label() {
-  [[ -f "$_REMOTEFS_CONFIG" ]] || return 0
-  sed -n 's/^\([a-z0-9][a-z0-9._-]*\):.*/\1/p' "$_REMOTEFS_CONFIG"
+  [[ -f "$ANFS_REMOTEFS_CONFIG" ]] || return 0
+  sed -n 's/^\([a-z0-9][a-z0-9._-]*\):.*/\1/p' "$ANFS_REMOTEFS_CONFIG"
 }
 
 cli_dispatch "$@"

@@ -1,6 +1,6 @@
 # remotefs's renamed variables (anfs-5q0ek, pug): <old> TAB <new> a line, read by anfs migrate and
 # anfs validate beside core's (lib/anfs/renames.tsv, its format).
-REMOTEFS_CONFIG	_REMOTEFS_CONFIG
+REMOTEFS_CONFIG	ANFS_REMOTEFS_CONFIG
 REMOTEFS_CONNECT_TIMEOUT	ANFS_REMOTEFS_CONNECT_TIMEOUT
 REMOTEFS_DEFAULT_OPTIONS	ANFS_REMOTEFS_DEFAULT_OPTIONS
 REMOTEFS_MOUNT_HOME	ANFS_REMOTEFS_MOUNT_DIR

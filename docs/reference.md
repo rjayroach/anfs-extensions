@@ -69,5 +69,5 @@ GH_TOKEN                 = { provider = "personal", value = "op://<vault>/<item>
 AVANTE_ANTHROPIC_API_KEY = { provider = "personal", value = "op://<vault>/<item>/<field>", env = "exec" }
 ```
 
-`provider` is your account's name in vsm (`vsm init`); `vsm secret add <NAME> --item <item>`
+`provider` is your account's name in vsm (`vsm setup`); `vsm secret create <NAME> --item <item>`
 writes the line for you.

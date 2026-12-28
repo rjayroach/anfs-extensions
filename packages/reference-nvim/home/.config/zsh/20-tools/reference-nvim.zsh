@@ -32,8 +32,8 @@ viall() {
     files=( ./**/${~pat}(.N) )     # skip hidden files/dirs
   fi
 
-  # Prune ignored dirs/globs (shared with tsa via $PPM_IGNORE_DIRS).
-  local -a ignore=( "${PPM_IGNORE_DIRS[@]}" )
+  # Prune ignored dirs/globs (shared with tsa via $_PPM_IGNORE_DIRS).
+  local -a ignore=( "${_PPM_IGNORE_DIRS[@]}" )
   (( ${#ignore} )) || ignore=( .git )
   local p
   for p in "${ignore[@]}"; do

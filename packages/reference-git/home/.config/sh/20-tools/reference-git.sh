@@ -8,7 +8,7 @@ gacp() {
   local message=""
   if (( $# == 1 )); then
     message=$1
-  elif [ "${ANFS_SHELL:-}" = zsh ]; then
+  elif [ "${ANFS_CLI_SHELL:-}" = zsh ]; then
     vared -p "Git commit message: " message
   else
     read -r -e -p "Git commit message: " message

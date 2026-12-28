@@ -47,7 +47,7 @@ bata() {
 # Directories/globs to ignore in tree/file listings (shared by tsa, viall, ...).
 # Override by reassigning the array in a later-sourced or machine-local file. A plain assignment,
 # not typeset: zsrc sources this inside a function, where typeset would make it local.
-[ -n "${PPM_IGNORE_DIRS+x}" ] || PPM_IGNORE_DIRS=(
+[ -n "${_PPM_IGNORE_DIRS+x}" ] || _PPM_IGNORE_DIRS=(
   tmp .git .terraform .obsidian .ruby-lsp .DS_Store '._*'
 )
 
@@ -55,7 +55,7 @@ bata() {
 tsa() {
   # -a shows hidden files; -l follow symlinks; -I ignore
   local -a iargs=(); local p
-  for p in "${PPM_IGNORE_DIRS[@]}"; do iargs+=( -I "$p" ); done
+  for p in "${_PPM_IGNORE_DIRS[@]}"; do iargs+=( -I "$p" ); done
   tree -a -l "${iargs[@]}" "$@"
 }
 

@@ -9,7 +9,7 @@
 # its last line (bash's errexit ignores a negated command); a call to not fails it anywhere.
 not() { ! "$@"; }
 
-unset ANFS_JOB ANFS_JOB_SAID  # a person's ANFS_JOB never reaches a test (lib/anfs/job.sh)
+unset ANFS_JOB _ANFS_JOB_SAID  # a person's ANFS_JOB never reaches a test (lib/anfs/job.sh)
 
 setup() {
   RFS="$BATS_TEST_DIRNAME/../home/.local/bin/remotefs"
@@ -23,10 +23,10 @@ setup() {
   HOME=$(cd "$BATS_TEST_TMPDIR/home" && pwd -P)
   XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share"
   XDG_STATE_HOME="$HOME/.local/state" XDG_CACHE_HOME="$HOME/.cache"
-  unset REMOTEFS_CONFIG REMOTEFS_MOUNT_HOME REMOTEFS_DEFAULT_OPTIONS REMOTEFS_SSHFS ANFS_DEBUG ANFS_JSON
-  unset REMOTEFS_CONFIG_HOME REMOTEFS_DATA_HOME REMOTEFS_STATE_HOME REMOTEFS_CACHE_HOME
+  unset _REMOTEFS_CONFIG ANFS_REMOTEFS_MOUNT_DIR ANFS_REMOTEFS_DEFAULT_OPTIONS ANFS_REMOTEFS_SSHFS ANFS_DEBUG ANFS_JSON
+  unset ANFS_REMOTEFS_CONFIG_HOME ANFS_REMOTEFS_DATA_HOME ANFS_REMOTEFS_STATE_HOME ANFS_REMOTEFS_CACHE_HOME
   export HOME XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME
-  export ANFS_LOG=off ANFS_TABLE=tsv REMOTEFS_MOUNT_TIMEOUT=2 REMOTEFS_STAT_TIMEOUT=1
+  export ANFS_LOG=off _ANFS_TABLE=tsv ANFS_REMOTEFS_MOUNT_TIMEOUT=2 ANFS_REMOTEFS_STAT_TIMEOUT=1
   export MOUNTED="$BATS_TEST_TMPDIR/mounted" ARGV="$BATS_TEST_TMPDIR/argv" OS=Linux
   : > "$MOUNTED"; : > "$ARGV"
   CONFIG="$XDG_CONFIG_HOME/anfs/tools/remotefs/mounts.yml"
@@ -88,7 +88,7 @@ MNT='~/.local/share/anfs/tools/remotefs/mnt'
   [[ "$output" == *"-a, --all"* ]]
   run "$RFS" help mounts
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Definitions:"*"States:"*"REMOTEFS_SSHFS"* ]]
+  [[ "$output" == *"Definitions:"*"States:"*"ANFS_REMOTEFS_SSHFS"* ]]
   run "$RFS" bogus
   [ "$status" -eq 64 ]
   for old in add mount umount; do
@@ -105,7 +105,7 @@ MNT='~/.local/share/anfs/tools/remotefs/mnt'
   [[ "$output" == *"Defined web1"*"next: remotefs up web1" ]]
   run "$RFS" list
   [ "$output" = "web1"$'\t'"web1:"$'\t'"$MNT/web1"$'\t'"unmounted" ]
-  run env -u ANFS_TABLE "$RFS" ls --json
+  run env -u _ANFS_TABLE "$RFS" ls --json
   [ "$output" = "[{\"label\":\"web1\",\"remote\":\"web1:\",\"mountpoint\":\"$HOME/.local/share/anfs/tools/remotefs/mnt/web1\",\"state\":\"unmounted\"}]" ]
 }
 
@@ -124,19 +124,19 @@ MNT='~/.local/share/anfs/tools/remotefs/mnt'
 
 @test "~/mnt, the old default, while it is a directory and the XDG place is not there; else XDG" {
   mkdir "$HOME/mnt"
-  run env -u ANFS_TABLE "$RFS" path
+  run env -u _ANFS_TABLE "$RFS" path
   [ "$output" = "$HOME/mnt" ]
   mkdir -p "$XDG_DATA_HOME/anfs/tools/remotefs/mnt"
-  run env -u ANFS_TABLE "$RFS" path
+  run env -u _ANFS_TABLE "$RFS" path
   [ "$output" = "$XDG_DATA_HOME/anfs/tools/remotefs/mnt" ]
 }
 
-@test "REMOTEFS_MOUNT_HOME=~/remote in remotefs.local.env: the loader expands the ~" {
+@test "ANFS_REMOTEFS_MOUNT_DIR=~/remote in remotefs.local.env: the loader expands the ~" {
   mkdir -p "$XDG_CONFIG_HOME/anfs/tools/remotefs"
-  printf 'REMOTEFS_MOUNT_HOME=~/remote\n' > "$XDG_CONFIG_HOME/anfs/tools/remotefs/remotefs.local.env"
+  printf 'ANFS_REMOTEFS_MOUNT_DIR=~/remote\n' > "$XDG_CONFIG_HOME/anfs/tools/remotefs/remotefs.local.env"
   run "$RFS" create web1
   [ "$status" -eq 0 ]
-  run env -u ANFS_TABLE "$RFS" ls --json
+  run env -u _ANFS_TABLE "$RFS" ls --json
   [[ "$output" == *"\"mountpoint\":\"$HOME/remote/web1\""* ]]
 }
 
@@ -225,10 +225,10 @@ Options:
 
 @test "up: no sshfs is 69; under -n a refused row" {
   "$RFS" create web1
-  REMOTEFS_SSHFS=no-sshfs run "$RFS" up web1
+  ANFS_REMOTEFS_SSHFS=no-sshfs run "$RFS" up web1
   [ "$status" -eq 69 ]
   [[ "$output" == *"no-sshfs is required"* ]]
-  REMOTEFS_SSHFS=no-sshfs run "$RFS" up -n web1
+  ANFS_REMOTEFS_SSHFS=no-sshfs run "$RFS" up -n web1
   [ "$status" -eq 1 ]
   has_row web1 skip refused "no-sshfs is not here*"
 }
@@ -311,7 +311,7 @@ Options:
 
 @test "--json: the rows, a result per label, the summary and the next, and nothing else (JSON Lines)" {
   local m="$HOME/.local/share/anfs/tools/remotefs/mnt"
-  run env -u ANFS_TABLE "$RFS" create web1 --json
+  run env -u _ANFS_TABLE "$RFS" create web1 --json
   [ "$status" -eq 0 ]
   [ "$(yq -p json -o tsv 'select(.item) | [.item, .change, .status]' <<< "$output" | tail -1)" = $'web1\tcreate\tdone' ]
   [[ "$output" == *"{\"result\":{\"label\":\"web1\",\"remote\":\"web1:\",\"mountpoint\":\"$m/web1\"}}"* ]]
@@ -355,11 +355,11 @@ Options:
   cp "$BATS_TEST_DIRNAME/../home/.config/anfs/tools/remotefs/remotefs.env" "$XDG_CONFIG_HOME/anfs/tools/remotefs/"
   run "$RFS" config list
   [ "$status" -eq 0 ]
-  [[ "$output" == *"REMOTEFS_SSHFS"$'\t'"sshfs"$'\t'"default"* ]]
-  run "$RFS" config set REMOTEFS_SSHFS=/opt/sshfs
+  [[ "$output" == *"ANFS_REMOTEFS_SSHFS"$'\t'"sshfs"$'\t'"default"* ]]
+  run "$RFS" config set ANFS_REMOTEFS_SSHFS=/opt/sshfs
   [ "$status" -eq 0 ]
-  grep -qx "REMOTEFS_SSHFS=/opt/sshfs" "$XDG_CONFIG_HOME/anfs/tools/remotefs/remotefs.local.env"
-  run "$RFS" config show REMOTEFS_SSHFS
+  grep -qx "ANFS_REMOTEFS_SSHFS=/opt/sshfs" "$XDG_CONFIG_HOME/anfs/tools/remotefs/remotefs.local.env"
+  run "$RFS" config show ANFS_REMOTEFS_SSHFS
   [ "$output" = "/opt/sshfs" ]
 }
 

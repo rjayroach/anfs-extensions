@@ -1,6 +1,6 @@
 # remotefs
 
-Mounts a remote directory over ssh (sshfs) under a name, at `~/.local/share/anfs/tools/remotefs/mnt/<label>` (`REMOTEFS_MOUNT_HOME`; `~/mnt` while a machine's mounts are still at that old default):
+Mounts a remote directory over ssh (sshfs) under a name, at `~/.local/share/anfs/tools/remotefs/mnt/<label>` (`ANFS_REMOTEFS_MOUNT_DIR`; `~/mnt` while a machine's mounts are still at that old default):
 
 ```bash
 remotefs create web1                      # web1: (your home there) at <mounts>/web1
@@ -16,7 +16,7 @@ needs nothing else. A further path on the same host is `<host>-<what>`. Labels a
 letters, digits, `.`, `_` and `-`: a label is the config key, the directory under the mounts home and,
 on macOS, the volume's name in Finder.
 
-Settings (`REMOTEFS_MOUNT_HOME`, the default options, `REMOTEFS_SSHFS`, the three timeouts) are
+Settings (`ANFS_REMOTEFS_MOUNT_DIR`, the default options, `ANFS_REMOTEFS_SSHFS`, the three timeouts) are
 documented in `~/.config/anfs/tools/remotefs/remotefs.env`; this machine's go in `remotefs.local.env` beside it
 (`remotefs config list` shows them, `remotefs config set NAME=value` writes).
 
@@ -25,7 +25,7 @@ Definitions are in `~/.config/anfs/tools/remotefs/mounts.yml` (`remotefs edit`):
 ```yaml
 web1-logs:
   remote: web1:/var/log
-  mountpoint: <dir>           # optional; default <mounts>/<label> (REMOTEFS_MOUNT_HOME)
+  mountpoint: <dir>           # optional; default <mounts>/<label> (ANFS_REMOTEFS_MOUNT_DIR)
   options: [ro, Port=2222]    # optional; sshfs and ssh options
   defaults: false             # optional; leave out the reconnect options
 ```

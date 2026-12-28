@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # remotefs — named mounts of remote directories over ssh (sshfs)
 #
-# A mount is a label in $REMOTEFS_CONFIG. By convention the label is the ssh host alias, so
+# A mount is a label in $_REMOTEFS_CONFIG. By convention the label is the ssh host alias, so
 # everything about the connection stays in ~/.ssh/config and an entry needs nothing else:
 #
 #   remotefs create web1                      web1:          at <mounts>/web1
@@ -32,40 +32,40 @@ fi
 source "$_anfs_lib/bash.sh"
 # shellcheck source=/dev/null
 source "$_anfs_lib/paths.sh"
-if [[ ! -f "$ANFS_LIB_DIR/table.sh" ]]; then
-  echo "remotefs: $ANFS_LIB_DIR is out of date: upgrade anfs, or set ANFS_LIB" >&2
+if [[ ! -f "$_ANFS_LIB_DIR/table.sh" ]]; then
+  echo "remotefs: $_ANFS_LIB_DIR is out of date: upgrade anfs, or set ANFS_LIB" >&2
   exit 69
 fi
 # shellcheck source=/dev/null
-source "$ANFS_LIB_DIR/log.sh"
+source "$_ANFS_LIB_DIR/log.sh"
 # shellcheck source=/dev/null
-source "$ANFS_LIB_DIR/cli.sh"
+source "$_ANFS_LIB_DIR/cli.sh"
 # shellcheck source=/dev/null
-source "$ANFS_LIB_DIR/table.sh"
+source "$_ANFS_LIB_DIR/table.sh"
 # The config group (lib/anfs/config.sh), when core has it
 # shellcheck source=/dev/null
-if [[ -f "$ANFS_LIB_DIR/config.sh" ]]; then source "$ANFS_LIB_DIR/config.sh"; fi
+if [[ -f "$_ANFS_LIB_DIR/config.sh" ]]; then source "$_ANFS_LIB_DIR/config.sh"; fi
 
 anfs_tool_paths remotefs
-: "${REMOTEFS_CONFIG:=$REMOTEFS_CONFIG_HOME/mounts.yml}"
+: "${_REMOTEFS_CONFIG:=$ANFS_REMOTEFS_CONFIG_HOME/mounts.yml}"
 # Where a mount goes when its entry names no mountpoint: <here>/<label>. remotefs's DATA (anfs-46eb9:
 # nothing in home outside XDG): no root on either platform, the same path on every machine; ~/mnt,
 # the old default, while a machine's mounts are still there (a directory, no link, none at the default)
-if [[ -z "${REMOTEFS_MOUNT_HOME:-}" ]]; then
-  REMOTEFS_MOUNT_HOME="$REMOTEFS_DATA_HOME/mnt"
-  if [[ ! -e "$REMOTEFS_MOUNT_HOME" && -d "$HOME/mnt" && ! -L "$HOME/mnt" ]]; then REMOTEFS_MOUNT_HOME="$HOME/mnt"; fi
+if [[ -z "${ANFS_REMOTEFS_MOUNT_DIR:-}" ]]; then
+  ANFS_REMOTEFS_MOUNT_DIR="$ANFS_REMOTEFS_DATA_HOME/mnt"
+  if [[ ! -e "$ANFS_REMOTEFS_MOUNT_DIR" && -d "$HOME/mnt" && ! -L "$HOME/mnt" ]]; then ANFS_REMOTEFS_MOUNT_DIR="$HOME/mnt"; fi
 fi
 # What every mount gets unless its entry says `defaults: false`: a dropped connection comes back
 # by itself, and a dead one is noticed in under a minute
-: "${REMOTEFS_DEFAULT_OPTIONS:=reconnect ServerAliveInterval=15 ServerAliveCountMax=3}"
-: "${REMOTEFS_SSHFS:=sshfs}"
+: "${ANFS_REMOTEFS_DEFAULT_OPTIONS:=reconnect ServerAliveInterval=15 ServerAliveCountMax=3}"
+: "${ANFS_REMOTEFS_SSHFS:=sshfs}"
 # Seconds: the ssh check before a mount, sshfs itself, and asking a mount whether it answers
-: "${REMOTEFS_CONNECT_TIMEOUT:=5}"
-: "${REMOTEFS_MOUNT_TIMEOUT:=20}"
-: "${REMOTEFS_STAT_TIMEOUT:=3}"
+: "${ANFS_REMOTEFS_CONNECT_TIMEOUT:=5}"
+: "${ANFS_REMOTEFS_MOUNT_TIMEOUT:=20}"
+: "${ANFS_REMOTEFS_STAT_TIMEOUT:=3}"
 
 EX_UNAVAIL=69 EX_EXISTS=73
-# A label is a config key, a directory under REMOTEFS_MOUNT_HOME and (macOS) the volume's name
+# A label is a config key, a directory under ANFS_REMOTEFS_MOUNT_DIR and (macOS) the volume's name
 LABEL_RE='^[a-z0-9][a-z0-9._-]*$'
 
 CLI_TOOL=remotefs
@@ -74,7 +74,7 @@ cli_cmd list "The mounts, and whether each is mounted" \
   --table "MOUNT:label REMOTE:remote MOUNTPOINT:mountpoint STATE:state"
 cli_cmd create "Define a mount
 The remote defaults to <label>: (the ssh host of that name, your home directory there); the
-mountpoint to \$REMOTEFS_MOUNT_HOME/<label>. -n prints the plan (the entry mounts.yml would get)
+mountpoint to \$ANFS_REMOTEFS_MOUNT_DIR/<label>. -n prints the plan (the entry mounts.yml would get)
 and changes nothing." \
   --opt "-n --dry-run: Print the plan: the entry mounts.yml would get; change nothing" \
   --opt "-o --option OPT...: An sshfs or ssh option, as sshfs -o takes it; may be repeated" \
@@ -120,7 +120,7 @@ topic_mounts() {
 A label is lowercase letters, digits, . _ and -. Name it after the ssh host
 (web1), and a further path on the same host <host>-<what> (web1-logs).
 
-Definitions: $REMOTEFS_CONFIG (~/.config/anfs/tools/remotefs/mounts.yml)
+Definitions: $_REMOTEFS_CONFIG (~/.config/anfs/tools/remotefs/mounts.yml)
   web1:
     remote: web1:              [user@]host:[path], as sshfs takes it
     mountpoint: <dir>          optional; default <mounts>/<label>
@@ -134,11 +134,11 @@ clears it).
 Settings: ~/.config/anfs/tools/remotefs/remotefs.env documents them, this
 machine's are in remotefs.local.env, the environment wins (remotefs config
 list shows each and where it is from):
-  REMOTEFS_MOUNT_HOME       Where mounts go by default
+  ANFS_REMOTEFS_MOUNT_DIR       Where mounts go by default
                             (<mounts>: ~/.local/share/anfs/tools/remotefs/mnt)
-  REMOTEFS_DEFAULT_OPTIONS  What every mount gets (reconnect
+  ANFS_REMOTEFS_DEFAULT_OPTIONS  What every mount gets (reconnect
                             ServerAliveInterval=15 ServerAliveCountMax=3)
-  REMOTEFS_SSHFS            The sshfs to run (sshfs)
+  ANFS_REMOTEFS_SSHFS            The sshfs to run (sshfs)
 EOF
 }
 
@@ -159,18 +159,18 @@ require_yq() {
 
 # Every label, one per line
 labels() {
-  [[ -f "$REMOTEFS_CONFIG" ]] || return 0
-  yq -r '(. // {}) | keys | .[]' "$REMOTEFS_CONFIG"
+  [[ -f "$_REMOTEFS_CONFIG" ]] || return 0
+  yq -r '(. // {}) | keys | .[]' "$_REMOTEFS_CONFIG"
 }
 
 has_label() {
-  [[ -f "$REMOTEFS_CONFIG" ]] || return 1
-  L="$1" yq -e 'has(strenv(L))' "$REMOTEFS_CONFIG" >/dev/null 2>&1
+  [[ -f "$_REMOTEFS_CONFIG" ]] || return 1
+  L="$1" yq -e 'has(strenv(L))' "$_REMOTEFS_CONFIG" >/dev/null 2>&1
 }
 
 # A field of a label's entry, or "" when unset
 field() {
-  L="$1" yq -r ".[strenv(L)].$2 // \"\"" "$REMOTEFS_CONFIG"
+  L="$1" yq -r ".[strenv(L)].$2 // \"\"" "$_REMOTEFS_CONFIG"
 }
 
 # Load a label's entry into M_REMOTE, M_MOUNTPOINT (whole, ~ expanded) and M_OPTIONS (an array:
@@ -182,15 +182,15 @@ load_mount() {
   M_REMOTE="$(field "$label" remote)"
   [[ -n "$M_REMOTE" ]] || M_REMOTE="$label:"
   mp="$(field "$label" mountpoint)"
-  [[ -n "$mp" ]] || mp="$REMOTEFS_MOUNT_HOME/$label"
+  [[ -n "$mp" ]] || mp="$ANFS_REMOTEFS_MOUNT_DIR/$label"
   M_MOUNTPOINT="${mp/#\~/$HOME}"
   M_OPTIONS=()
-  if [[ "$(L="$label" yq -r '.[strenv(L)].defaults' "$REMOTEFS_CONFIG")" != false ]]; then
-    read -ra M_OPTIONS <<< "$REMOTEFS_DEFAULT_OPTIONS"
+  if [[ "$(L="$label" yq -r '.[strenv(L)].defaults' "$_REMOTEFS_CONFIG")" != false ]]; then
+    read -ra M_OPTIONS <<< "$ANFS_REMOTEFS_DEFAULT_OPTIONS"
   fi
   while IFS= read -r opt; do
     [[ -z "$opt" ]] || M_OPTIONS+=("$opt")
-  done < <(L="$label" yq -r '.[strenv(L)].options // [] | .[]' "$REMOTEFS_CONFIG")
+  done < <(L="$label" yq -r '.[strenv(L)].options // [] | .[]' "$_REMOTEFS_CONFIG")
   # Finder shows the volume by this name, not by the remote path
   ! is_macos || M_OPTIONS+=("volname=$label")
 }
@@ -213,7 +213,7 @@ in_mount_table() {
   fi
 }
 
-# True when a mounted directory answers within REMOTEFS_STAT_TIMEOUT. The question is df's
+# True when a mounted directory answers within ANFS_REMOTEFS_STAT_TIMEOUT. The question is df's
 # (statfs), which goes to the remote every time: a listing or a stat is answered from the
 # client's cache while the host is down. A mount whose host is gone may also block instead of
 # failing, so it is asked by a child that can be abandoned.
@@ -221,7 +221,7 @@ answers() {
   local pid i
   ( df "$1" >/dev/null 2>&1 ) &
   pid=$!
-  for (( i = 0; i < REMOTEFS_STAT_TIMEOUT * 10; i++ )); do
+  for (( i = 0; i < ANFS_REMOTEFS_STAT_TIMEOUT * 10; i++ )); do
     kill -0 "$pid" 2>/dev/null || { wait "$pid"; return; }
     sleep 0.1
   done
@@ -258,7 +258,7 @@ ssh_options() {
 # The sshfs command line of the loaded mount, one word per line
 sshfs_argv() {
   local opt
-  printf '%s\n' "$REMOTEFS_SSHFS" "$M_REMOTE" "$M_MOUNTPOINT"
+  printf '%s\n' "$ANFS_REMOTEFS_SSHFS" "$M_REMOTE" "$M_MOUNTPOINT"
   for opt in "${M_OPTIONS[@]}"; do
     printf -- '-o\n%s\n' "$opt"
   done
@@ -270,9 +270,9 @@ cleanup_failed_mount() {
   rmdir_default "$M_MOUNTPOINT"
 }
 
-# Remove an empty mountpoint, when it is one remotefs made: under REMOTEFS_MOUNT_HOME
+# Remove an empty mountpoint, when it is one remotefs made: under ANFS_REMOTEFS_MOUNT_DIR
 rmdir_default() {
-  [[ "$1" == "$REMOTEFS_MOUNT_HOME"/* ]] || return 0
+  [[ "$1" == "$ANFS_REMOTEFS_MOUNT_DIR"/* ]] || return 0
   rmdir "$1" 2>/dev/null || true
 }
 
@@ -295,7 +295,7 @@ down_how() {
 # What down does with the loaded mount, a row's detail: <force> true or false, [done] after it
 down_detail() {
   local gone=""
-  if [[ "$M_MOUNTPOINT" == "$REMOTEFS_MOUNT_HOME"/* ]]; then
+  if [[ "$M_MOUNTPOINT" == "$ANFS_REMOTEFS_MOUNT_DIR"/* ]]; then
     if [[ -n "${2:-}" ]]; then gone=", its empty mountpoint removed"
     else gone=", the mountpoint removed when empty (remotefs made it)"; fi
   fi
@@ -310,8 +310,8 @@ mount_one() {
   load_mount "$1"
   host="$(remote_host "$M_REMOTE")"
   mapfile -t opts < <(ssh_options)
-  anfs_debug "ssh check: ssh -o BatchMode=yes -o ConnectTimeout=$REMOTEFS_CONNECT_TIMEOUT ${opts[*]} $host true"
-  if ! out="$(ssh -o BatchMode=yes -o ConnectTimeout="$REMOTEFS_CONNECT_TIMEOUT" "${opts[@]}" "$host" true 2>&1 </dev/null)"; then
+  anfs_debug "ssh check: ssh -o BatchMode=yes -o ConnectTimeout=$ANFS_REMOTEFS_CONNECT_TIMEOUT ${opts[*]} $host true"
+  if ! out="$(ssh -o BatchMode=yes -o ConnectTimeout="$ANFS_REMOTEFS_CONNECT_TIMEOUT" "${opts[@]}" "$host" true 2>&1 </dev/null)"; then
     anfs_change "$M_LABEL" update failed "cannot log in to $host over ssh${out:+: ${out##*$'\n'}}"
     return 1
   fi
@@ -323,10 +323,10 @@ mount_one() {
   mapfile -t argv < <(sshfs_argv)
   anfs_debug "${argv[*]}"
   # sshfs goes to the background by itself once the volume is up; one that is still in the
-  # foreground after REMOTEFS_MOUNT_TIMEOUT is not going to
+  # foreground after ANFS_REMOTEFS_MOUNT_TIMEOUT is not going to
   "${argv[@]}" </dev/null &
   pid=$!
-  for (( i = 0; i < REMOTEFS_MOUNT_TIMEOUT * 10; i++ )); do
+  for (( i = 0; i < ANFS_REMOTEFS_MOUNT_TIMEOUT * 10; i++ )); do
     kill -0 "$pid" 2>/dev/null || break
     sleep 0.1
   done
@@ -334,7 +334,7 @@ mount_one() {
     kill "$pid" 2>/dev/null || true
     wait "$pid" 2>/dev/null || true
     cleanup_failed_mount
-    anfs_change "$M_LABEL" update failed "sshfs did not finish mounting within ${REMOTEFS_MOUNT_TIMEOUT}s"
+    anfs_change "$M_LABEL" update failed "sshfs did not finish mounting within ${ANFS_REMOTEFS_MOUNT_TIMEOUT}s"
     return 1
   fi
   wait "$pid" || rc=$?
@@ -402,30 +402,30 @@ cmd_create() {
   [[ "$label" =~ $LABEL_RE ]] || cli_usage_err "'$label' is not a label (lowercase letters, digits, . _ -)"
   [[ "$remote" == *:* ]] || cli_usage_err "'$remote' is not a remote ([user@]host:[path])"
   ! has_label "$label" || anfs_fail "$EX_EXISTS" "a mount named '$label' already exists (see: remotefs show $label)"
-  file="$(anfs_display "$REMOTEFS_CONFIG")"
+  file="$(anfs_display "$_REMOTEFS_CONFIG")"
   anfs_item_width "$label" "$file"
   if dry; then
-    mp="${mountpoint:-$REMOTEFS_MOUNT_HOME/$label}"
-    ${CLI_OPT[no-defaults]:-false} || read -ra opts <<< "$REMOTEFS_DEFAULT_OPTIONS"
+    mp="${mountpoint:-$ANFS_REMOTEFS_MOUNT_DIR/$label}"
+    ${CLI_OPT[no-defaults]:-false} || read -ra opts <<< "$ANFS_REMOTEFS_DEFAULT_OPTIONS"
     while IFS= read -r opt; do [[ -z "$opt" ]] || opts+=("$opt"); done <<< "${CLI_OPT[option]:-}"
     ! is_macos || opts+=("volname=$label")
-    [[ -f "$REMOTEFS_CONFIG" ]] || anfs_change "$file" create plan "no mounts are defined yet"
+    [[ -f "$_REMOTEFS_CONFIG" ]] || anfs_change "$file" create plan "no mounts are defined yet"
     anfs_change "$label" create plan "$remote at $(anfs_display "${mp/#\~/$HOME}")${opts[*]:+, options ${opts[*]}}; nothing is mounted"
     anfs_changes_plan "Would define $label"
   fi
 
-  if [[ ! -f "$REMOTEFS_CONFIG" ]]; then
-    mkdir -p "$(dirname "$REMOTEFS_CONFIG")"
-    printf '# remotefs mounts (remotefs help mounts): <label>: {remote, mountpoint, options, defaults}\n{}\n' > "$REMOTEFS_CONFIG"
+  if [[ ! -f "$_REMOTEFS_CONFIG" ]]; then
+    mkdir -p "$(dirname "$_REMOTEFS_CONFIG")"
+    printf '# remotefs mounts (remotefs help mounts): <label>: {remote, mountpoint, options, defaults}\n{}\n' > "$_REMOTEFS_CONFIG"
     anfs_change "$file" create done "no mounts were defined"
   fi
-  L="$label" R="$remote" yq -i '.[strenv(L)].remote = strenv(R)' "$REMOTEFS_CONFIG"
+  L="$label" R="$remote" yq -i '.[strenv(L)].remote = strenv(R)' "$_REMOTEFS_CONFIG"
   # Kept as typed, so a ~ stays a ~ and the file reads the same on another machine
-  [[ -z "$mountpoint" ]] || L="$label" V="$(anfs_display "$mountpoint")" yq -i '.[strenv(L)].mountpoint = strenv(V)' "$REMOTEFS_CONFIG"
+  [[ -z "$mountpoint" ]] || L="$label" V="$(anfs_display "$mountpoint")" yq -i '.[strenv(L)].mountpoint = strenv(V)' "$_REMOTEFS_CONFIG"
   while IFS= read -r opt; do
-    [[ -z "$opt" ]] || L="$label" V="$opt" yq -i '.[strenv(L)].options += [strenv(V)]' "$REMOTEFS_CONFIG"
+    [[ -z "$opt" ]] || L="$label" V="$opt" yq -i '.[strenv(L)].options += [strenv(V)]' "$_REMOTEFS_CONFIG"
   done <<< "${CLI_OPT[option]:-}"
-  ! ${CLI_OPT[no-defaults]:-false} || L="$label" yq -i '.[strenv(L)].defaults = false' "$REMOTEFS_CONFIG"
+  ! ${CLI_OPT[no-defaults]:-false} || L="$label" yq -i '.[strenv(L)].defaults = false' "$_REMOTEFS_CONFIG"
 
   load_mount "$label"
   anfs_change "$label" create done "$M_REMOTE at $(anfs_display "$M_MOUNTPOINT")${M_OPTIONS[*]:+, options ${M_OPTIONS[*]}}" \
@@ -460,7 +460,7 @@ cmd_remove() {
       anfs_change "$label" remove failed "still mounted: not forgotten"
       continue
     fi
-    L="$label" yq -i 'del(.[strenv(L)])' "$REMOTEFS_CONFIG"
+    L="$label" yq -i 'del(.[strenv(L)])' "$_REMOTEFS_CONFIG"
     anfs_change "$label" remove done "its entry: $M_REMOTE at $(anfs_display "$M_MOUNTPOINT")"
     anfs_result label "$label" removed? true
     n=$((n + 1))
@@ -491,9 +491,9 @@ cmd_up() {
         continue
         ;;
     esac
-    if ! command -v "$REMOTEFS_SSHFS" >/dev/null 2>&1; then
-      dry || anfs_fail "$EX_UNAVAIL" "$REMOTEFS_SSHFS is required (ppm install remotefs)"
-      anfs_change "$label" skip refused "$REMOTEFS_SSHFS is not here (ppm install remotefs)"
+    if ! command -v "$ANFS_REMOTEFS_SSHFS" >/dev/null 2>&1; then
+      dry || anfs_fail "$EX_UNAVAIL" "$ANFS_REMOTEFS_SSHFS is required (ppm install remotefs)"
+      anfs_change "$label" skip refused "$ANFS_REMOTEFS_SSHFS is not here (ppm install remotefs)"
       continue
     fi
     ! dry || anfs_change "$label" update plan "$(up_detail)"
@@ -559,7 +559,7 @@ cmd_show() {
 
 cmd_path() {
   if [[ $# -eq 0 ]]; then
-    printf '%s\n' "$REMOTEFS_MOUNT_HOME"
+    printf '%s\n' "$ANFS_REMOTEFS_MOUNT_DIR"
     return 0
   fi
   require_yq
@@ -572,14 +572,14 @@ cmd_cd() {
 }
 
 cmd_edit() {
-  mkdir -p "$(dirname "$REMOTEFS_CONFIG")"
-  ${EDITOR:-vi} "$REMOTEFS_CONFIG"
+  mkdir -p "$(dirname "$_REMOTEFS_CONFIG")"
+  ${EDITOR:-vi} "$_REMOTEFS_CONFIG"
 }
 
 # What cli.sh asks for on a tab press (complete_<kind>): one candidate per line, quickly. No yq.
 complete_label() {
-  [[ -f "$REMOTEFS_CONFIG" ]] || return 0
-  sed -n 's/^\([a-z0-9][a-z0-9._-]*\):.*/\1/p' "$REMOTEFS_CONFIG"
+  [[ -f "$_REMOTEFS_CONFIG" ]] || return 0
+  sed -n 's/^\([a-z0-9][a-z0-9._-]*\):.*/\1/p' "$_REMOTEFS_CONFIG"
 }
 
 cli_dispatch "$@"

@@ -80,7 +80,7 @@ MNT='~/.local/share/anfs/tools/remotefs/mnt'
   [[ "$output" == *"up  "*"Mount what is not mounted yet"* ]]
   # a summary is one line; the rest is the command's own --help
   [[ "$output" == *"create, new  "*"Define a mount"$'\n'* ]]
-  [[ "$output" == *"cd  "*"Change to a mountpoint, mounting it first"$'\n'* ]]
+  [[ "$output" == *"cd  "*"Go to a mountpoint, mounting it first"$'\n'* ]]
   [[ "$output" == *"remotefs help mounts"* ]]
   run "$RFS" up -h
   [ "$status" -eq 0 ]
@@ -331,20 +331,25 @@ Options:
 
 @test "cd: the shell function mounts and changes directory; the command alone cannot" {
   run "$RFS" cd web1
-  [ "$status" -eq 1 ]
-  [[ "$output" == *"requires the remotefs shell function"* ]]
+  [ "$status" -eq 69 ]
+  [[ "$output" == *'remotefs cd needs the shell function: open a new shell (zsh: zsrc), or: cd "$(remotefs path web1)"'* ]]
   "$RFS" create web1
-  ln -s "$RFS" "$BIN/remotefs"
+  mkdir -p "$HOME/.local/bin"
+  ln -s "$RFS" "$HOME/.local/bin/remotefs"
+  # core's shell init: anfs_complete reads remotefs's cd from its __schema; _anfs_cd does the cd
+  local sh="$ANFS_LIB/../../packages/core/home/.config/sh/10-lib"
+  [[ -f "$sh/anfs.sh" ]] || skip "anfs/core's shell library is not beside $ANFS_LIB"
+  INIT="PATH=\"\$HOME/.local/bin:\$PATH\" ANFS_CLI_SHELL=bash _ANFS_SHELL_LIB='$ANFS_LIB'; . '$sh/anfs-shell.sh'; . '$sh/anfs.sh'"
   # The stubbed sshfs mounts nothing, so the mountpoint is the empty directory up made; -q: the
   # cd is all there is to see
-  run bash -c "anfs_complete() { :; }; source '$BATS_TEST_DIRNAME/../home/.config/sh/20-tools/remotefs.sh'; remotefs cd web1 && pwd; remotefs cd && pwd"
+  run bash -c "$INIT; source '$BATS_TEST_DIRNAME/../home/.config/sh/20-tools/remotefs.sh'; remotefs cd web1 && pwd; remotefs cd && pwd"
   [ "$status" -eq 0 ]
   [ "${lines[0]}" = "$HOME/.local/share/anfs/tools/remotefs/mnt/web1" ]
   [ "${lines[1]}" = "$HOME/.local/share/anfs/tools/remotefs/mnt" ]
   [ "${#lines[@]}" -eq 2 ]
   grep -qxF "$HOME/.local/share/anfs/tools/remotefs/mnt/web1" "$MOUNTED"
   # a mount that fails says why, and there is no cd
-  SSH_RC=255 run bash -c "anfs_complete() { :; }; source '$BATS_TEST_DIRNAME/../home/.config/sh/20-tools/remotefs.sh'; cd /; remotefs down web1 >/dev/null; remotefs cd web1 && pwd"
+  SSH_RC=255 run bash -c "$INIT; source '$BATS_TEST_DIRNAME/../home/.config/sh/20-tools/remotefs.sh'; cd /; remotefs down web1 >/dev/null; remotefs cd web1 && pwd"
   [ "$status" -eq 1 ]
   [[ "$output" == *"cannot log in to web1 over ssh"* ]]
 }

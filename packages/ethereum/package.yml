@@ -1,7 +1,10 @@
-version: 0.1.2
+version: 0.2.0
 author: rjayroach
 description: Foundry for Ethereum work, with Solidity and Hardhat support in nvim
 categories: [pdt]
+# One package of two (talc Q8): anfs/ethereum's tools and nvim plugins and rjayroach's .anfs
+# ethereum's shell settings (sh/00-env/ethereum.sh: the RPC endpoint, an Etherscan key and anvil's
+# well-known default test key, placeholders to replace in a file of your own)
 # its tools are installed by mise (its .config/mise toml): the package that brings mise
 depends: [mise]
 meta:

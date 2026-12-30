@@ -1,0 +1,6 @@
+# baeic tools for development
+
+# cask "geekbench"
+# cask "geekbench-ai"
+cask "google-chrome"
+cask "google-drive"

@@ -1,0 +1,77 @@
+#!/bin/bash
+# reminders-to-md.sh
+# Usage: ./reminders-to-md.sh [-c] [-d] [outfile]
+#   -c        mark extracted reminders as completed
+#   -d        delete extracted reminders
+#   outfile   optional path (default: ./reminders.md)
+
+ACTION="none"
+
+while getopts "cd" opt; do
+  case $opt in
+    c) ACTION="complete" ;;
+    d) ACTION="delete" ;;
+    *) echo "Usage: $0 [-c] [-d] [outfile]" >&2; exit 1 ;;
+  esac
+done
+shift $((OPTIND - 1))
+
+OUT="${1:-./reminders.md}"
+
+# if a directory was given, write reminders.md inside it
+[[ -d "$OUT" ]] && OUT="${OUT%/}/reminders.md"
+
+mkdir -p "$(dirname "$OUT")"
+
+if [[ "$ACTION" == "delete" ]]; then
+  read -rp "This will DELETE all incomplete reminders after export. Continue? [y/N] " ans
+  [[ "$ans" =~ ^[Yy]$ ]] || { echo "Aborted."; exit 1; }
+fi
+
+osascript - "$ACTION" <<'EOF' > "$OUT"
+on run argv
+	set theAction to item 1 of argv
+	set output to "# Reminders" & linefeed & linefeed
+	tell application "Reminders"
+		repeat with l in lists
+			set lname to name of l
+			set todos to (every reminder of l whose completed is false)
+			if (count of todos) > 0 then
+				set output to output & "## " & lname & linefeed & linefeed
+				repeat with r in todos
+					set theLine to "- [ ] " & (name of r)
+					try
+						set d to due date of r
+						set theLine to theLine & " _(due " & (short date string of d) & ")_"
+					end try
+					try
+						set b to body of r
+						if b is not missing value and b is not "" then
+							set theLine to theLine & linefeed & "  " & b
+						end if
+					end try
+					set output to output & theLine & linefeed
+				end repeat
+				set output to output & linefeed
+
+				if theAction is "complete" then
+					repeat with r in todos
+						set completed of r to true
+					end repeat
+				else if theAction is "delete" then
+					repeat with r in todos
+						delete r
+					end repeat
+				end if
+			end if
+		end repeat
+	end tell
+	return output
+end run
+EOF
+
+echo "Wrote $(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")"
+case "$ACTION" in
+  complete) echo "Marked extracted reminders as completed." ;;
+  delete)   echo "Deleted extracted reminders." ;;
+esac

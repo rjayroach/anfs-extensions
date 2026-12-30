@@ -1,0 +1,31 @@
+{
+  "kind": {
+    "type": "choice",
+    "instructions": "What kind of item is `todo.text`? Read `todo.file`, `todo.section`, `todo.parent` and `todo.nearby` only as context for understanding it.",
+    "criteria": {
+      "software": "A change to code, configuration, scripts, packages or documentation in a software project: a feature, a bug fix, a rename, a refactor or a test.",
+      "hands_on": "Work on a physical machine, network, device or account that a person has to carry out in person or interactively, such as installing hardware, logging in to a console, or testing a connection between two devices.",
+      "research": "Investigating, comparing, learning or deciding something before any change is made.",
+      "admin": "Personal, financial, legal, staffing, tax, travel or household business that is not software work.",
+      "note": "Not a task: a statement of fact, a pointer to somewhere else, a passing thought, or text too fragmentary to act on."
+    }
+  },
+  "ready": {
+    "type": "score",
+    "instructions": "How ready is `todo.text` to hand to a coding agent that has the relevant repository checked out but has never spoken to the author? Use `todo.file`, `todo.section`, `todo.parent` and `todo.nearby` as the only other context the agent would get.",
+    "criteria": [
+      "Cannot tell what is wanted.",
+      "The intent is recognisable, but what to change or where to change it is missing.",
+      "What to change and where are clear; what counts as finished has to be inferred.",
+      "An agent could start now: the target, the change and the finished state are all stated or obvious."
+    ]
+  },
+  "names_target": {
+    "type": "noul",
+    "instructions": "`todo.text`, read together with `todo.file`, `todo.section` and `todo.parent`, identifies the specific tool, package, repository, file or command that the work applies to."
+  },
+  "needs_owner": {
+    "type": "noul",
+    "instructions": "Completing `todo.text` requires something only the author can supply: physical presence, a credential or account login, a payment, or a choice between options that the text leaves open."
+  }
+}

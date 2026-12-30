@@ -39,4 +39,8 @@ framework each lays over (`rjayroach/zsh` over `anfs/zsh`): with rjayroach a bar
 | [ruby](packages/ruby/README.md) | The reference's Ruby dotfiles: gems without docs, pry's ke, RuboCop's |
 | [tmux](packages/tmux/README.md) | The reference's tmux: the C-a prefix, vi copy mode, keys, catppuccin, plugins |
 | [zsh](packages/zsh/README.md) | The reference's zsh: vi keys, ag (find an alias), zconf, lcd |
+| agents-conf | My instructions for every agent harness (AGENTS.md, linked per harness) |
+| ethereum | Foundry for Ethereum work, with Solidity and Hardhat support in nvim |
+| host | A Mac's Brewfiles (brew bundle) and reminders-to-md |
+| pjm | Personal Judge Manager: between sources of work items and the agents that do them (pjm) |
 | [remotefs](packages/remotefs/README.md) | Named mounts of remote directories over ssh (remotefs) |

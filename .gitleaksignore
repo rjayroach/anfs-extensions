@@ -1,0 +1,3 @@
+# gitleaks: findings checked and allowed (talc, anfs-xd0jk, 2026-12-30). anvil's public account-0
+# key (Foundry's documented default test key), no real secret.
+3007e46c678156f5ac80d783a27c1fe5515abc62:packages/ethereum/home/.config/zsh/ethereum.zsh:generic-api-key:8

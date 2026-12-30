@@ -1,5 +1,5 @@
 # anfs.bash: where anfs's own sources are, for the tests of a package over one of anfs's
-# (rjayroach/reference-zsh over anfs/zsh, rjayroach/reference-nvim over anfs/nvim). HERE is this
+# (rjayroach/zsh over anfs/zsh, rjayroach/nvim over anfs/nvim). HERE is this
 # checkout, STACK anfs's extensions (anfs/extensions) and ANFS_TEST_CORE anfs's kernel.
 # ANFS_TEST_EXTENSIONS and ANFS_TEST_CORE (or ANFS_TEST_LIB, the kernel's distro/lib/anfs) override
 # them; else the checkouts in the sources' layout beside this one (sources/<org>/<label>:

@@ -1,30 +1,32 @@
 # The reference config
 
-The packages `rjayroach/reference-<program>` are the anfs author's own working configuration of the
-programs anfs sets up, published as a reference (anfs-k0ski): to start from, and to show what each
+The packages `rjayroach/<program>` are the anfs author's own working configuration of the
+programs anfs sets up, each named as its framework package (`anfs/<program>`) and so a layer over
+it: `ppm install tmux` installs both, rjayroach's first, where rjayroach is an organisation a bare
+name reaches (sources-and-the-catalog, "Layering"). They are published as a reference (anfs-k0ski): to start from, and to show what each
 framework package lets you customise and how. Each one is layer `person`, depends on its framework
 package and writes only into that package's drop-in folders, so removing it gives the program back
 as its framework alone leaves it: stock.
 
 ```sh
-stm install reference-config     # all of it (the stack), or one at a time:
-ppm install rjayroach/reference-tmux  # anfs/tmux comes with it
-ppm remove rjayroach/reference-tmux   # stock tmux again (at the next server start)
+stm install rjayroach/reference-config   # all of it (the stack), or one at a time:
+ppm install tmux            # every layer: rjayroach/tmux, then anfs/tmux
+ppm remove rjayroach/tmux   # stock tmux again (at the next server start)
 ```
 
 | Package | Over | What it sets |
 | --- | --- | --- |
-| reference-tmux | tmux | the `C-a` prefix, vi copy mode, the keys, catppuccin, resurrect and continuum |
-| reference-nvim | nvim | options and keys (leader `,`), catppuccin, telescope, neo-tree, oil, cmp, avante |
-| reference-git | git | the identity, rebase on pull, rerere; `gacp` and friends; gitsigns and fugitive |
-| reference-ghostty | ghostty | Option as Alt, copy on select; per-host colours over ssh |
-| reference-zsh | zsh | vi keys, `ag`, `zconf`, `lcd` |
-| reference-cli | cli | readline's vi mode, bat as the pager, `bata`, `tsa`, `ip_addr` |
-| reference-oh-my-zsh | oh-my-zsh | powerlevel10k and its configuration, the plugins |
-| reference-oh-my-bash | oh-my-bash | powerbash10k, the plugins, the `ls` aliases |
-| reference-ruby | ruby | `.gemrc`, `pryrc`, RuboCop's global config |
-| reference-hammerspoon | hammerspoon | window-nudging hotkeys, the BingDaily wallpaper |
-| reference-herdr-tui | herdr-tui | the `ctrl+a` prefix, notifications, aliases |
+| rjayroach/tmux | anfs/tmux | the `C-a` prefix, vi copy mode, the keys, catppuccin, resurrect and continuum |
+| rjayroach/nvim | anfs/nvim | options and keys (leader `,`), catppuccin, telescope, neo-tree, oil, cmp, avante |
+| rjayroach/git | anfs/git | the identity, rebase on pull, rerere; `gacp` and friends; gitsigns and fugitive |
+| rjayroach/ghostty | anfs/ghostty | Option as Alt, copy on select; per-host colours over ssh |
+| rjayroach/zsh | anfs/zsh | vi keys, `ag`, `zconf`, `lcd` |
+| rjayroach/cli | anfs/cli | readline's vi mode, bat as the pager, `bata`, `tsa`, `ip_addr` |
+| rjayroach/oh-my-zsh | anfs/oh-my-zsh | powerlevel10k and its configuration, the plugins |
+| rjayroach/oh-my-bash | anfs/oh-my-bash | powerbash10k, the plugins, the `ls` aliases |
+| rjayroach/ruby | anfs/ruby | `.gemrc`, `pryrc`, RuboCop's global config |
+| rjayroach/hammerspoon | anfs/hammerspoon | window-nudging hotkeys, the BingDaily wallpaper |
+| rjayroach/herdr-tui | anfs/herdr-tui | the `ctrl+a` prefix, notifications, aliases |
 
 The stack `reference-config` installs the first nine but ghostty (macOS only: install it by name);
 hammerspoon's and herdr-tui's are by name too.
@@ -57,7 +59,7 @@ with your own names (`conf.d/20-<you>.conf`), and leave the reference out.
 ## Secrets
 
 The reference names no vault, item or account of anyone's. A tool that reads a secret says so in
-its package (`meta.fnox.wrap`: reference-nvim's avante reads `AVANTE_ANTHROPIC_API_KEY`), and the
+its package (`meta.fnox.wrap`: rjayroach/nvim's avante reads `AVANTE_ANTHROPIC_API_KEY`), and the
 value's reference is in your own values file, `~/.config/fnox/secrets.toml`, shipped by your own
 private source's layer of fnox (`<you>/fnox`; anfs/fnox's README). A placeholder to start from,
 with your vault and items in place of these:

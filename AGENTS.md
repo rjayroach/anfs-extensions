@@ -15,3 +15,11 @@ organisation needs here reaches rjayroach as a report or a request, never as com
   `anfs tool validate <package>`.
 - **History**: split from anfs-io/stack with its history (git filter-repo, 2026-12-30, talc
   anfs-xd0jk); earlier commits name anfs's items (`Dsm-Item: anfs-...`).
+
+## Lists
+
+The keys of remotefs's list (`--json`), as anfs's lists are (anfs-io/system's AGENTS.md, "Lists and --json"):
+
+| Command | Keys |
+| --- | --- |
+| `remotefs list` | `label`, `remote`, `mountpoint`, `state` (`mounted`, `unmounted`, `stale`) |

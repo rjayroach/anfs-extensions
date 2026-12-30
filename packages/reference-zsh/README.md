@@ -1,4 +1,4 @@
-# anfs/reference-zsh
+# rjayroach/reference-zsh
 
 The anfs reference config (anfs-k0ski): the anfs author's own working setup, published to start from
 and to show what can be customised and how. Layer `person`: it depends on its framework package and
@@ -11,7 +11,7 @@ writes only into that package's drop-in folders. Over anfs/zsh (plain zsh and it
 
 ## Making it yours
 
-Install it as it is (`ppm install anfs/reference-zsh`), then change what you want in a file of your
+Install it as it is (`ppm install rjayroach/reference-zsh`), then change what you want in a file of your
 own that loads after it: a file of your own in a band (`~/.config/zsh/30-ui/<you>.zsh`, or
 `90-local/` by hand): `bindkey -e` there takes the emacs keys back. Or start from a copy: put these
 files in a package of your own organisation, `<org>/zsh` (it layers over anfs/zsh by name: `ppm

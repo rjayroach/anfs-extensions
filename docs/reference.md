@@ -1,6 +1,6 @@
 # The reference config
 
-The packages `anfs/reference-<program>` are the anfs author's own working configuration of the
+The packages `rjayroach/reference-<program>` are the anfs author's own working configuration of the
 programs anfs sets up, published as a reference (anfs-k0ski): to start from, and to show what each
 framework package lets you customise and how. Each one is layer `person`, depends on its framework
 package and writes only into that package's drop-in folders, so removing it gives the program back
@@ -8,8 +8,8 @@ as its framework alone leaves it: stock.
 
 ```sh
 stm install reference-config     # all of it (the stack), or one at a time:
-ppm install anfs/reference-tmux  # anfs/tmux comes with it
-ppm remove anfs/reference-tmux   # stock tmux again (at the next server start)
+ppm install rjayroach/reference-tmux  # anfs/tmux comes with it
+ppm remove rjayroach/reference-tmux   # stock tmux again (at the next server start)
 ```
 
 | Package | Over | What it sets |

@@ -1,15 +1,15 @@
 #!/usr/bin/env bats
-# anfs/reference-git over anfs/git (anfs-k0ski): its config.d file is what git sees, through anfs/git's
+# rjayroach/reference-git over anfs/git (anfs-k0ski): its config.d file is what git sees, through anfs/git's
 # include of config.d.index; a later file of yours, and your own ~/.config/git/config, win; removed,
 # git has none of its values. anfs/git's install functions write the include and the index.
 #   bats packages/reference-git/tests </dev/null
 
 setup() {
-  STACK="$(cd "$BATS_TEST_DIRNAME/../../.." && pwd)"
+  load ../../../tests/anfs
   T="$BATS_TEST_TMPDIR/t"
   mkdir -p "$T/home/.config/git/config.d"
   T=$(cd -P "$T" && pwd -P)
-  ln -s "$STACK/packages/reference-git/home/.config/git/config.d/20-reference.conf" "$T/home/.config/git/config.d/20-reference.conf"
+  ln -s "$HERE/packages/reference-git/home/.config/git/config.d/20-reference.conf" "$T/home/.config/git/config.d/20-reference.conf"
 }
 
 e() {

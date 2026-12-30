@@ -1,4 +1,4 @@
-# anfs/reference-tmux
+# rjayroach/reference-tmux
 
 # The plugins conf.d/20-reference.conf declares, through anfs/tmux's tpm. With no tpm yet (anfs/tmux
 # installs after this layer in a bare `ppm install tmux`), anfs/tmux's own post_install installs them.

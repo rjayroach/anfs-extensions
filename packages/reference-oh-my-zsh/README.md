@@ -1,4 +1,4 @@
-# anfs/reference-oh-my-zsh
+# rjayroach/reference-oh-my-zsh
 
 The anfs reference config (anfs-k0ski): the anfs author's own working setup, published to start from
 and to show what can be customised and how. Layer `person`: it depends on its framework package and
@@ -15,7 +15,7 @@ powerlevel10k checked out).
 
 ## Making it yours
 
-Install it as it is (`ppm install anfs/reference-oh-my-zsh`), then set your own in a later file of
+Install it as it is (`ppm install rjayroach/reference-oh-my-zsh`), then set your own in a later file of
 the band, `~/.config/zsh/00-env/<you>.zsh` (a later `ZSH_THEME=` or `plugins=(...)` wins); `p10k
 configure` writes its own file, which you keep in a package of yours in place of this one's. Or
 start from a copy in a package of your own organisation (`<org>/oh-my-zsh`, which layers over

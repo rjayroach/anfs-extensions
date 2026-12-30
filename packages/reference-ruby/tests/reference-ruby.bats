@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# anfs/reference-ruby (anfs-k0ski): its three files parse as their programs read them: .gemrc and
+# rjayroach/reference-ruby (anfs-k0ski): its three files parse as their programs read them: .gemrc and
 # RuboCop's config as YAML (RuboCop's after ERB), pryrc as Ruby.
 #   bats packages/reference-ruby/tests </dev/null
 

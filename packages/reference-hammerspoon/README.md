@@ -1,4 +1,4 @@
-# anfs/reference-hammerspoon
+# rjayroach/reference-hammerspoon
 
 The anfs reference config (anfs-k0ski): the anfs author's own working setup, published to start from
 and to show what can be customised and how. Layer `person`: it depends on its framework package and
@@ -13,7 +13,7 @@ writes only into that package's drop-in folder. Over anfs/hammerspoon (Hammerspo
 
 ## Making it yours
 
-Install it as it is (`ppm install anfs/reference-hammerspoon`), then add a later file,
+Install it as it is (`ppm install rjayroach/reference-hammerspoon`), then add a later file,
 `~/.hammerspoon/init.d/30-<you>.lua` (`hs.hotkey.deleteAll(...)` there takes a key back). Or start
 from a copy in a package of your own organisation (`<org>/hammerspoon`) and leave this package out.
 Removing it leaves Hammerspoon with no hotkeys at its next reload (anfs-k0ski).

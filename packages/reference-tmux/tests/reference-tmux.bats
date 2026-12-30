@@ -1,17 +1,17 @@
 #!/usr/bin/env bats
-# anfs/reference-tmux over anfs/tmux (anfs-k0ski): its conf.d file gives the C-a prefix, the keys and
+# rjayroach/reference-tmux over anfs/tmux (anfs-k0ski): its conf.d file gives the C-a prefix, the keys and
 # the plugins' declarations; a later file of yours wins; removed, tmux is anfs/tmux's (stock) again.
 # A tmux server of its own on a private socket in the temp HOME; no plugin is cloned.
 #   bats packages/reference-tmux/tests </dev/null
 
 setup() {
   command -v tmux >/dev/null || skip "no tmux"
-  STACK="$(cd "$BATS_TEST_DIRNAME/../../.." && pwd)"
+  load ../../../tests/anfs
   T="$BATS_TEST_TMPDIR/t"
   mkdir -p "$T/home/.config/tmux/conf.d"
   T=$(cd -P "$T" && pwd -P)
   ln -s "$STACK/packages/tmux/home/.config/tmux/tmux.conf" "$T/home/.config/tmux/tmux.conf"
-  REF="$STACK/packages/reference-tmux/home/.config/tmux/conf.d/20-reference.conf"
+  REF="$HERE/packages/reference-tmux/home/.config/tmux/conf.d/20-reference.conf"
   SOCK="$T/s"
 }
 

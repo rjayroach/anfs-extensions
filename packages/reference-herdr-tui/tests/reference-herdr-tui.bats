@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# anfs/reference-herdr-tui (anfs-k0ski): its config.toml parses, with the ctrl+a prefix and the
+# rjayroach/reference-herdr-tui (anfs-k0ski): its config.toml parses, with the ctrl+a prefix and the
 # system's notifications; its aliases load in bash and zsh.
 #   bats packages/reference-herdr-tui/tests </dev/null
 

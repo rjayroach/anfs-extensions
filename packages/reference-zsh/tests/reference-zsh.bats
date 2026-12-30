@@ -1,14 +1,17 @@
 #!/usr/bin/env bats
-# anfs/reference-zsh over anfs/zsh (anfs-k0ski): vi keys and its helpers; removed, anfs/zsh's emacs
+# rjayroach/reference-zsh over anfs/zsh (anfs-k0ski): vi keys and its helpers; removed, anfs/zsh's emacs
 # keys again. zsh -i in a temp HOME (anfs/zsh's test helper).
 #   bats packages/reference-zsh/tests </dev/null
 
-load ../../zsh/tests/helper
+load ../../../tests/anfs
+load "$STACK/packages/zsh/tests/helper"
+# anfs/zsh's helper sets STACK to the checkout its test is in: anfs's extensions again
+load ../../../tests/anfs
 
 setup() {
   zsh_home
   link_pkg "$STACK/packages/zsh" 3>/dev/null
-  link_pkg "$STACK/packages/reference-zsh" 3>/dev/null
+  link_pkg "$HERE/packages/reference-zsh" 3>/dev/null
 }
 
 @test "vi keys, ag, zconf and lcd; removed, the emacs keys" {

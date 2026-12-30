@@ -6,9 +6,9 @@
 # Run: bats packages/reference-ghostty/tests/ssh-theme.bats
 
 setup() {
-  REPO="$(cd "$BATS_TEST_DIRNAME/../../.." && pwd)"
-  SSH_SH="$REPO/packages/ssh/home/.config/sh/20-tools/ssh.sh"
-  THEME="$REPO/packages/reference-ghostty/home/.config/sh/20-tools/ghostty-ssh.sh"
+  load ../../../tests/anfs
+  SSH_SH="$STACK/packages/ssh/home/.config/sh/20-tools/ssh.sh"
+  THEME="$HERE/packages/reference-ghostty/home/.config/sh/20-tools/ghostty-ssh.sh"
   # anfs/core's hooks: ANFS_TEST_LIB's checkout (its lib/anfs), else the installed one
   HOOKS="$HOME/.config/sh/10-lib/anfs-hooks.sh"
   [ -z "${ANFS_TEST_LIB:-}" ] || HOOKS="$ANFS_TEST_LIB/../../../packages/core/home/.config/sh/10-lib/anfs-hooks.sh"

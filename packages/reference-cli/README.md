@@ -1,4 +1,4 @@
-# anfs/reference-cli
+# rjayroach/reference-cli
 
 The anfs reference config (anfs-k0ski): the anfs author's own working setup, published to start from
 and to show what can be customised and how. Layer `person`: it depends on its framework package and
@@ -18,7 +18,7 @@ bindings).
 
 ## Making it yours
 
-Install it as it is (`ppm install anfs/reference-cli`), then add your own in a later file of a band
+Install it as it is (`ppm install rjayroach/reference-cli`), then add your own in a later file of a band
 (`~/.config/sh/30-ui/<you>.sh`: an alias there wins; `unalias ff` takes one back), or reassign
 `_PPM_IGNORE_DIRS` there. readline's keys are the whole `~/.inputrc`: to change them, start from a
 copy in a package of your own organisation (`<org>/cli`, which layers over anfs/cli by name) and

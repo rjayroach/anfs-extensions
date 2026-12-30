@@ -1,4 +1,4 @@
-# anfs/reference-ghostty
+# rjayroach/reference-ghostty
 
 The anfs reference config (anfs-k0ski): the anfs author's own working setup, published to start from
 and to show what can be customised and how. Layer `person`: it depends on its framework package and
@@ -16,7 +16,7 @@ the colour helpers and `~/.config/ghostty/config.d/`).
 
 ## Making it yours
 
-Install it as it is (`ppm install anfs/reference-ghostty`), then change what you want in a file of
+Install it as it is (`ppm install rjayroach/reference-ghostty`), then change what you want in a file of
 your own that loads after it: `~/.config/ghostty/config.d/30-<you>.conf` (Ghostty reads them in name
 order: a later value wins), and `GHOSTTY_SSHG_PROFILES=<your table>` in a `00-env` file of yours. Or
 start from a copy: put these files in a package of your own organisation, `<org>/ghostty` (it layers

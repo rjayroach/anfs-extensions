@@ -1,4 +1,4 @@
-# anfs/reference-nvim
+# rjayroach/reference-nvim
 
 The anfs reference config (anfs-k0ski): the anfs author's own working setup, published to start from
 and to show what can be customised and how. Layer `person`: it depends on its framework package and
@@ -93,18 +93,18 @@ or two). If `,aa` says "Make sure to build avante", run `:Lazy build avante.nvim
 ## Windows and tmux
 
 `<C-h>` `<C-j>` `<C-k>` `<C-l>` move between split windows (and on into tmux panes, with
-anfs/reference-tmux). `,ty` copies the last yank to tmux's buffer; `,tp` pastes tmux's buffer.
+rjayroach/reference-tmux). `,ty` copies the last yank to tmux's buffer; `,tp` pastes tmux's buffer.
 
 ## More
 
 - Other packages add to this config: language packages (ruby, go, ...) their language server,
-  parsers and keys; anfs/reference-git the git keys (see its README); obsidian the notes plugin.
+  parsers and keys; rjayroach/reference-git the git keys (see its README); obsidian the notes plugin.
 - `:Lazy` manages plugins, `:Mason` language servers, `:TSUpdate` updates parsers.
 - `.base` files open as YAML.
 
 ## Making it yours
 
-Install it as it is (`ppm install anfs/reference-nvim`), then change what you want in a file of your
+Install it as it is (`ppm install rjayroach/reference-nvim`), then change what you want in a file of your
 own that loads after it: `lua/config/30-<you>.lua` for options and keys (required after this one),
 and a `lua/plugins/<name>.lua` spec of your own; a plugin of this package's is turned off with a
 spec of the same plugin and `enabled = false` in your file. Or start from a copy: put these files in

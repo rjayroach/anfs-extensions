@@ -1,11 +1,11 @@
 #!/usr/bin/env bats
-# anfs/reference-cli over anfs/cli (anfs-k0ski): readline's vi mode, bat as the pager and its
+# rjayroach/reference-cli over anfs/cli (anfs-k0ski): readline's vi mode, bat as the pager and its
 # helpers in both shells; removed, none of them. The snippets sourced with bat stubbed.
 #   bats packages/reference-cli/tests </dev/null
 
 setup() {
-  STACK="$(cd "$BATS_TEST_DIRNAME/../../.." && pwd)"
-  PKG="$STACK/packages/reference-cli"
+  load ../../../tests/anfs
+  PKG="$HERE/packages/reference-cli"
   STUB="$BATS_TEST_TMPDIR/bin"
   mkdir -p "$STUB"
   printf '#!/bin/sh\nexit 0\n' > "$STUB/bat"

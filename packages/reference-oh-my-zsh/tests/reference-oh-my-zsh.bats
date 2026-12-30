@@ -1,15 +1,18 @@
 #!/usr/bin/env bats
-# anfs/reference-oh-my-zsh over anfs/oh-my-zsh: its theme and plugins are the ones oh-my-zsh gets,
+# rjayroach/reference-oh-my-zsh over anfs/oh-my-zsh: its theme and plugins are the ones oh-my-zsh gets,
 # removed oh-my-zsh's own are back; its instant prompt. oh-my-zsh is a local stub (no network).
 # Run: bats packages/reference-oh-my-zsh/tests </dev/null
 
-load ../../zsh/tests/helper
+load ../../../tests/anfs
+load "$STACK/packages/zsh/tests/helper"
+# anfs/zsh's helper sets STACK to the checkout its test is in: anfs's extensions again
+load ../../../tests/anfs
 
 setup() {
   zsh_home
   link_pkg "$STACK/packages/zsh" 3>/dev/null
   link_pkg "$STACK/packages/oh-my-zsh" 3>/dev/null
-  link_pkg "$STACK/packages/reference-oh-my-zsh" 3>/dev/null
+  link_pkg "$HERE/packages/reference-oh-my-zsh" 3>/dev/null
   OMZ_LOG="$T/omz.log"
   : > "$OMZ_LOG"
   mkdir -p "$XDG_DATA_HOME/omz"

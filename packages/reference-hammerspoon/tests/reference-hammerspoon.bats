@@ -1,15 +1,15 @@
 #!/usr/bin/env bats
-# anfs/reference-hammerspoon over anfs/hammerspoon (anfs-k0ski): anfs/hammerspoon's init.lua runs its
+# rjayroach/reference-hammerspoon over anfs/hammerspoon (anfs-k0ski): anfs/hammerspoon's init.lua runs its
 # init.d file, which binds the eight nudging keys and loads BingDaily; removed, nothing is bound.
 # Hammerspoon's API is stubbed and the files run by nvim's Lua (nvim -l).
 #   bats packages/reference-hammerspoon/tests </dev/null
 
 setup() {
   command -v nvim >/dev/null 2>&1 || skip "no nvim (its Lua runs the files)"
-  STACK="$(cd "$BATS_TEST_DIRNAME/../../.." && pwd)"
+  load ../../../tests/anfs
   CFG="$BATS_TEST_TMPDIR/hs"
   mkdir -p "$CFG/init.d"
-  ln -s "$STACK/packages/reference-hammerspoon/home/.hammerspoon/init.d/20-reference.lua" "$CFG/init.d/20-reference.lua"
+  ln -s "$HERE/packages/reference-hammerspoon/home/.hammerspoon/init.d/20-reference.lua" "$CFG/init.d/20-reference.lua"
   cat > "$BATS_TEST_TMPDIR/run.lua" <<LUA
 spoon = setmetatable({}, { __index = function(t, k) local s = {}; rawset(t, k, s); return s end })
 hs = {

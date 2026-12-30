@@ -1,4 +1,4 @@
-# anfs/reference-tmux
+# rjayroach/reference-tmux
 
 The anfs reference config (anfs-k0ski): the anfs author's own working setup, published to start from
 and to show what can be customised and how. Layer `person`: it depends on its framework package and
@@ -20,7 +20,7 @@ writes only into that package's drop-in folders. Over anfs/tmux (tmux, tpm and
 
 ## Making it yours
 
-Install it as it is (`ppm install anfs/reference-tmux`), then change what you want in a file of your
+Install it as it is (`ppm install rjayroach/reference-tmux`), then change what you want in a file of your
 own that loads after it: `~/.config/tmux/conf.d/30-<you>.conf` (tmux reads the folder in name order:
 a later `set` wins, a `set -g @plugin` adds a plugin, `unbind` takes a key back). Or start from a
 copy: put these files in a package of your own organisation, `<org>/tmux` (it layers over anfs/tmux

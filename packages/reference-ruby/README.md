@@ -1,4 +1,4 @@
-# anfs/reference-ruby
+# rjayroach/reference-ruby
 
 The anfs reference config (anfs-k0ski): the anfs author's own working setup, published to start from
 and to show what can be customised and how. Layer `person`: it depends on its framework package.

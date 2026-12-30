@@ -1,4 +1,4 @@
-# anfs/reference-git
+# rjayroach/reference-git
 
 The anfs reference config (anfs-k0ski): the anfs author's own working setup, published to start from
 and to show what can be customised and how. Layer `person`: it depends on its framework package and
@@ -40,7 +40,7 @@ unstages it, `cc` commits, `g?` lists the rest. Any git command also works as `:
 
 ## Making it yours
 
-Install it as it is (`ppm install anfs/reference-git`), then change what you want in a file of your
+Install it as it is (`ppm install rjayroach/reference-git`), then change what you want in a file of your
 own that loads after it: `~/.config/git/config.d/30-<you>.conf` (included after this one: your
 `[user]` there is the identity git uses), or a line in your own `~/.config/git/config`, which wins
 over every file of config.d. Or start from a copy: put these files in a package of your own

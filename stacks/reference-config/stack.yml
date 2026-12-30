@@ -5,16 +5,16 @@ description: "The anfs reference config: the author's own working setup, over th
 # and to show what each framework package lets you customise and how (docs/reference.md). Each
 # package is layer person, depends on its framework and writes only into its drop-in folders, so
 # `stm remove reference-config` gives every program back as its framework alone leaves it. The ones the
-# author does not run (anfs/reference-hammerspoon, anfs/reference-herdr-tui) and the macOS-only one
-# (anfs/reference-ghostty: ppm refuses a package of another platform) are left out: install them by
+# author does not run (rjayroach/reference-hammerspoon, rjayroach/reference-herdr-tui) and the macOS-only one
+# (rjayroach/reference-ghostty: ppm refuses a package of another platform) are left out: install them by
 # name. What is the author's infrastructure (hosts, the tailnet, the secrets' references) is
 # in a private source of theirs, never here.
 packages:
-  - anfs/reference-cli
-  - anfs/reference-zsh
-  - anfs/reference-oh-my-zsh
-  - anfs/reference-oh-my-bash
-  - anfs/reference-git
-  - anfs/reference-tmux
-  - anfs/reference-nvim
-  - anfs/reference-ruby
+  - rjayroach/reference-cli
+  - rjayroach/reference-zsh
+  - rjayroach/reference-oh-my-zsh
+  - rjayroach/reference-oh-my-bash
+  - rjayroach/reference-git
+  - rjayroach/reference-tmux
+  - rjayroach/reference-nvim
+  - rjayroach/reference-ruby

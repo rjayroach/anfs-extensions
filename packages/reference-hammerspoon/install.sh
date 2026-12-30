@@ -1,4 +1,4 @@
-# anfs/reference-hammerspoon: the Spoons 20-reference.lua uses (AClock, BingDaily)
+# rjayroach/reference-hammerspoon: the Spoons 20-reference.lua uses (AClock, BingDaily)
 # https://www.hammerspoon.org/go/#helloworld
 
 post_install() {
